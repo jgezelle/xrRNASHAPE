@@ -1,0 +1,28 @@
+# data & outputs (keep these out of git)
+work/
+results/
+logs/
+*.fastq
+*.fastq.gz
+*.fq.gz
+*.sam
+*.bam
+*.bai
+*.cram
+*.bw
+*.bigWig
+*.counts
+*.html
+*.zip
+*.tar.gz
+
+# environments & caches
+.env
+.venv/
+*.conda-env.yml
+__pycache__/
+.ipynb_checkpoints/
+
+# editor/system files
+.DS_Store
+Thumbs.db
