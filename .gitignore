@@ -3,6 +3,8 @@ work/
 results/
 logs/
 *.fastq
+*.fasta
+*.fa
 *.fastq.gz
 *.fq.gz
 *.sam
@@ -26,3 +28,6 @@ __pycache__/
 # editor/system files
 .DS_Store
 Thumbs.db
+
+# installed software 
+tools/
