@@ -260,13 +260,23 @@ shapemapper \
   --min-depth 100 \
   --overwrite
 ```
+### **workflows:** <br>
 scp files to local <br>
-use varna colors text file for load values in VARNA
+use **VARNA** colors text file for loading values in VARNA.  
+manipulate the color map (0 = white, 0.5 = yellow, 1 = red).  
 
-heatmap of values per [mg]
+depiction: **heatmap** of values per [mg], with the 2D structure along the nt axis. 
 
 ### **Notes:**
-dot-bracket notation (dbn) of REF 
+**sequence of REF:** <br>
+5'- `GACACACACACACACACACACACACGATATGGACTCGAGTAGAGTCCAACAACAAGTACCCTCCAAGCCCTACAGGTTGGAAGAGGGGGCTATCAGTCCTGTAGGCAGACGTTGGAGTCGAGTAGACTCCAACAAAGAAACAACAACAACAAC`
+
+**dot-bracket notation (dbn) of REF:** 
 `...............................(((((.....)))))........(((..(((((..[.[[[[[[[[......).)))))))......]]]]]]]]]....(((((((((.....)))))))))....................` <br>
 
-where `(((..(((((..[.[[[[[[[[......).)))))))......]]]]]]]]]..` is the ST9a pseudoknotted xrRNA sequence (54 nt)
+**where:** <br>
+ `(((..(((((..[.[[[[[[[[......).)))))))......]]]]]]]]]..` is the ST9a pseudoknotted xrRNA sequence (54 nt)
+
+ Rev 4-nt barcodes were introduced by primers, which do not have an indices, but that would be useful in the future. 
+
+ It seems the 3' SL control is not very informative (mostly an unreactive stem with two reactive loop bases).
