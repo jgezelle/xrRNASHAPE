@@ -1,5 +1,28 @@
 # SHAPE-MaP analysis of xrRNA sequences in varying buffer conditions 
-start SLURM shell <br>
+working scripts and steps used for processing two multiplexed sequencing pools (ABC and DEF) for SHAPE-MaP analysis.  
+## Reads received from Azenta 
+SFTP using *`filezilla`* with Azenta addresses
+
+Two multiplexed pools (ABC and DEF) were used.  
+```
+XXXpool_R1/2_001.fastq.gz
+```
+- `XXX` = Pool name (ABC or DEF - In this case I had two pools, with three samples and their controls per pool)
+
+## Naming Convention, after demultiplex (`demux`)
+```
+# introduced by the fasta file used in file:<filepath> option of cutadapt 
+YYMMDD-r0###-XX-00-m/c
+```
+- `YYMMDD` = date
+- `r0###` = RNA that was tested
+- `XX` = sample code, could be descriptive, used during assay
+- `00` = replicate 
+- `m` = Mutated (treated with SHAPE reagent)
+- `c` = Control (untreated, DMSO)
+
+
+### start SLURM shell <br>
 ```bash
 srun --pty -t 06:00:00 -c 4 --mem=16G   --chdir=/groups/as6282_gp/scratch_bkup/jgg2144/xrRNASHAPE   /bin/bash -l
 ```
@@ -16,8 +39,22 @@ ln -s /groups/as6282_gp/data_bkup/jgg2144/20250608_SHAPE5_Azenta30-1191975845_re
 ROOT=/groups/as6282_gp/scratch_bkup/jgg2144/xrRNASHAPE/
 cd $ROOT
 ```
-### **conda env `shape`**<br>
-(did once to build conda env:)<br>
+# demultiplexing: Cutadapt
+`conda --version`
+conda 24.9.2
+### **create conda env `shape`**<br>
+(do once to build conda env)<br>
+```bash 
+# set channel priority once
+conda config --add channels conda-forge
+conda config --add channels bioconda
+conda config --set channel_priority strict
+
+# create env "shape" with these tools
+conda create -n shape -y -c conda-forge -c bioconda \
+  python=3.10 cutadapt fastqc multiqc fastp trimmomatic \
+  bowtie2 samtools bedtools bbmap deeptools hisat2 pigz seqkit openjdk
+```
 
 ```bash 
 conda activate shape
@@ -26,16 +63,55 @@ conda activate shape
 ## 02_qc (pre-trim), optional 
 
 examine the reads with `zcat` `head` <br>
+peek at the data: <br>
+```bash
+zcat ABCpool_R2_001.fastq.gz | head -n 10
+# shows that there is a GT at the 5' end of each reverse read, just before the 4 nt barcode begins. Update ref. fasta accordingly. 
+```
 in this case, the reverse primer contains the 4nt barcode sequence, so the 4 nt barcode should appear sense at 5' end of the reverse read R2 <br>
 
+```bash
+ANCHOR="$ROOT/data/barcodes/251017_barcode_r2_demux_anchorGT.fasta"
+```
+Where `$ANCHOR` contains: <br>
+`>250608-r0337-1A-00-m`<br>
+`^GTATCGGTTGTT` <br>
+`>250608-r0337-1B-00-m` <br>
+`^GTGCTAGTTGTT` <br>
+`>250608-r0337-1C-00-m` <br>
+`^GTTACGGTTGTT` <br>
+`>250608-r0337-1D-00-m`<br>
+`^GTCGATGTTGTT` <br>
+`>250608-r0337-1E-00-m`<br>
+`^GTAGTCGTTGTT` <br>
+`>250608-r0337-1F-00-m` <br>
+`^GTTGCAGTTGTT` <br>
+`>250608-r0337-1A-00-c` <br>
+`^GTCAGTGTTGTT` <br>
+`>250608-r0337-1B-00-c` <br>
+`^GTGTACGTTGTT` <br>
+`>250608-r0337-1C-00-c`<br>
+`^GTACTGGTTGTT` <br>
+`>250608-r0337-1D-00-c`<br>
+`^GTTCGGGTTGTT` <br>
+`>250608-r0337-1E-00-c`<br>
+`^GTGATCGTTGTT` <br>
+`>250608-r0337-1F-00-c` <br>
+`^GTCTGAGTTGTT` <br>
 
 ## 03_trim
 
 ### Notes: 
-**`-g` matches 5′ adapters on read1. --> (make cutadapt read `R2` as `R1`) --> Inputs are R2 then R1 (on purpose).** <br>
-**Outputs are named `{name}.R2.fastq.gz` and `{name}.R1.fastq.gz` so read numbers still match their content.** <br>
+R1: Barcode 3' end , RC of rev. primer, <br>
+R2: Barcode 5' end , sense with rev. primer <br>
+`-g` matches 5′ adapters on read1. --> (make cutadapt read `R2` as `R1`) <br>
+**--> Inputs are R2 then R1 (on purpose).** <br>
+- `-o` = usually, output file for Read 1 (R1), switched here.  
+- `-p` = usually output file for Read 2 (R2), switched here.   
+
+Outputs are named `{name}.R2.fastq.gz` and `{name}.R1.fastq.gz` so read numbers still match their content. <br>
 **Keep `^` at the start of each adapter sequence in the FASTA to enforce 5′ anchoring.** <br>
-**Add `--trim-n` if there are leading Ns on R2.** <br>
+Add `--trim-n` if there are leading Ns on R2. <br>
 
 ### Cutadapt
 ```bash
