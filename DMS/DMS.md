@@ -304,3 +304,179 @@ launch VARNA on local:
 ```bash
 java -jar /Users/jeaninegezelle/Applications/VARNA.jar
 ```
+### Mar 6, 2026 Analysis of Beny 
+```bash
+ROOT=/groups/as6282_gp/scratch_bkup/jgg2144/xrRNASHAPE/DMS
+TRIM="$ROOT/work/02_trim/cutadapt"
+REF="$ROOT/data/refseqs"
+OUT="$ROOT/work/04_shapemapper/out"
+```
+### Shapemapper Native element: 
+
+```bash
+shapemapper \
+  --name r0394.nat \
+  --target "$REF/r0394.nat.fa" \
+  --modified --U "$TRIM"/260302-r0394-m-*.trim.fastq.gz \
+  --untreated --U "$TRIM"/260302-r0394-c-*.trim.fastq.gz \
+  --output-parsed-mutations \
+  --per-read-histograms \
+  --nproc 8 \
+  --overwrite \
+  --out "$OUT/r0394_nat"
+```
+check alignment rate in log:  <br>
+```
+1324886 (99.20%) aligned exactly 1 time
+```
+
+```
+| High background check:
+| 2.2% (2/90) nucleotides have high background mutation rates.
+| PASS: Not too many nucleotides with high background mutation rates.
+| 
+| Number highly reactive check:
+| 57.8% (52/90) nucleotides show high apparent reactivity.
+| WARNING: A/C nts are much more reactive than G/U
+|          This may be a DMS experiment, in which case
+|          DMS mode is recommended
+```
+
+Possible that the four-base conditions did not work for this RNA. In that case, use DMS mode...: <br>
+```bash
+shapemapper \
+  --name r0394_nat_DMS \
+  --target "$REF/r0394.nat.fa" \
+  --modified \
+      --U "$TRIM"/260302-r0394-m-*.trim.fastq.gz \
+  --untreated \
+      --U "$TRIM"/260302-r0394-c-*.trim.fastq.gz \
+  --dms \
+  --per-read-histograms \
+  --output-parsed-mutations \
+  --nproc 8 \
+  --overwrite \
+  --out "$OUT/r0394_nat_DMS"
+  ```
+```
+Read depth check:
+| 100.0% (21/21) nucleotides meet the minimum read depth of 5000
+| PASS
+| 
+| High background check:
+| 0.0% (0/21) nucleotides have high background mutation rates (>0.02) mutation rates.
+| PASS: Not too many nucleotides with high background mutation rates.
+| 
+| Mutation rate check:
+| 61.9% (13/21) nucleotides have mutation rates above background
+| PASS: There is a clear difference in mutation rates between
+|       modified and untreated samples.
+| 
+| Number highly reactive check:
+| 9.5% (2/21) nucleotides have high modification rates (>0.002)
+| PASS: The expected number of nucleotides (or more) are highly reactive
+| 
+| Normalized rate check:
+| FAIL: No finite normalized rates present.
+|       This is either due to the nucleotide failing to
+|       pass the normalization factor cutoff of at least
+|       0.002 or due to the nucleotide having less than
+|       20 nucleotides with quality reactivity information.
+|       Please refer to the NormProfile section of this log
+|       file for clarification
+| 
+| 
+| -----------------------------------------------------------------
+| 
+|       Nucleotide passes all quality control checks: 
+|         A: False
+|         C: False
+|         U: False
+|         G: False
+| 
+| 
+|       A and/or C FAILURE: Possible causes:
+|        - low sequencing depth
+|        - DNA contamination
+|        - poor mixing of chemical reagents and RNA and/or poor
+|          reagent diffusion (if modifying in cells), resulting
+|          in low modification rates
+|        - expired reagents, resulting in low modification rates
+|        - poor reverse transcription conditions, resulting in
+|          low adduct read-through
+|        - extremely highly structured RNA
+| 
+| Reactivity is none.
+```
+Try with norm-factor-threshold change: <br>
+```bash
+
+  shapemapper \
+  --name r0394_DMS_normfactor \
+  --target "$REF/r0394.nat.fa" \
+  --modified \
+      --U "$TRIM"/260302-r0394-m-*.trim.fastq.gz \
+  --untreated \
+      --U "$TRIM"/260302-r0394-c-*.trim.fastq.gz \
+  --dms \
+  --per-read-histograms \
+  --output-parsed-mutations \
+  --pernt-norm-factor-threshold 10 \
+  --nproc 8 \
+  --overwrite \
+  --out "$OUT/r0394_DMS_normfactor"
+  ```
+
+# 05_fold
+## Install RNAstructure in conda env
+(some problem with exe from yesterday)
+```bash
+#within conda env viromelib: 
+conda create -n rnastruct -c conda-forge -c bioconda rnastructure -y
+conda activate rnastruct
+```
+```bash
+find "$CONDA_PREFIX" -type d | grep data_tables
+export DATAPATH="$CONDA_PREFIX/share/rnastructure/data_tables"
+```
+## Run RNAstructure
+
+ `/groups/as6282_gp/scratch_bkup/jgg2144/xrRNASHAPE/DMS/data/refseqs/r0394.nat.RNA.fa`
+
+```bash
+ROOT=/groups/as6282_gp/scratch_bkup/jgg2144/xrRNASHAPE/DMS
+REF="$ROOT/data/refseqs"
+OUT="$ROOT/work/04_shapemapper/out"
+cd "$ROOT"
+```
+
+### ShapeKnots 
+```bash
+
+ShapeKnots \
+  "$REF/r0394.nat.RNA.fa" \
+  "$OUT/r0394_DMS_normfactor/r0394_DMS_normfactor.ct" \
+  -sh "$OUT/r0394_DMS_normfactor/r0394_DMS_normfactor_r0394_beny.dms" \
+  -m 1 \
+  -w 5
+# gives only best structure 
+```
+Convert top structure to dot-bracket: 
+```bash
+ct2dot \
+  "$OUT/r0394_DMS_normfactor/r0394_DMS_normfactor.ct" \
+  1 \
+  "$OUT/r0394_DMS_normfactor/r0394_DMS_normfactor_1.dbn"
+```
+
+view the dot brackets: 
+```bash
+cat "$OUT/r0394_DMS_normfactor/r0394_DMS_normfactor_1.dbn"
+```
+
+scp to local the dbn of the best structure, and the varna_colors.txt output of shapemapper for secondary structure visualization. <br>
+
+launch VARNA on local: 
+```bash
+java -jar /Users/jeaninegezelle/Applications/VARNA.jar
+```

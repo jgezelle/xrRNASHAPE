@@ -34,3 +34,4 @@ tools/
 
 # DMS data files
 DMS/work/
+DMS/*.txt
