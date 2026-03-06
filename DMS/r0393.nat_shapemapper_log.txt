@@ -1,0 +1,212 @@
+
+############################################################################################################################################################################################################################
+Started ShapeMapper v2.3.0 at 2026-03-05 16:58:12
+Running from directory: /groups/as6282_gp/scratch_bkup/jgg2144/xrRNASHAPE/DMS
+args:  --name r0393.nat --target /groups/as6282_gp/scratch_bkup/jgg2144/xrRNASHAPE/DMS/data/refseqs/r0393.nat.fa --modified --U /groups/as6282_gp/scratch_bkup/jgg2144/xrRNASHAPE/DMS/work/02_trim/cutadapt/260302-r0393-m-01-A3494_... /groups/as6282_gp/scratch_bkup/jgg2144/xrRNASHAPE/DMS/work/02_trim/cutadapt/260302-r0393-m-02-A3465_... /groups/as6282_gp/scratch_bkup/jgg2144/xrRNASHAPE/DMS/work/02_trim/cutadapt/260302-r0393-m-03-A3442_... --untreated --U /groups/as6282_gp/scratch_bkup/jgg2144/xrRNASHAPE/DMS/work/02_trim/cutadapt/260302-r0393-c-01-A3448_... /groups/as6282_gp/scratch_bkup/jgg2144/xrRNASHAPE/DMS/work/02_trim/cutadapt/260302-r0393-c-02-A3422_... /groups/as6282_gp/scratch_bkup/jgg2144/xrRNASHAPE/DMS/work/02_trim/cutadapt/260302-r0393-c-03-A3464_... --output-parsed-mutations --per-read-histograms --nproc 8 --overwrite --out /groups/as6282_gp/scratch_bkup/jgg2144/xrRNASHAPE/DMS/work/04_shapemapper/out/r0393_nat
+Created pipeline at 2026-03-05 16:58:12
+Running FastaFormatChecker at 2026-03-05 16:58:12 . . .
+. . . done at 2026-03-05 16:58:13
+Running BowtieIndexBuilder at 2026-03-05 16:58:13 . . .
+. . . done at 2026-03-05 16:58:14
+Running process group 3 at 2026-03-05 16:58:14 . . .
+  Including these components:
+    Appender . . . started at 2026-03-05 16:58:14
+    ProgressMonitor . . . started at 2026-03-05 16:58:14
+    QualityTrimmer . . . started at 2026-03-05 16:58:14
+    Tab6Interleaver . . . started at 2026-03-05 16:58:14
+    BowtieAligner . . . started at 2026-03-05 16:58:14
+    MutationParser_Modified . . . started at 2026-03-05 16:58:14
+    SplitToFile1 . . . started at 2026-03-05 16:58:14
+    MutationCounter_Modified . . . started at 2026-03-05 16:58:14
+  /`````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````
+  |BowtieAligner (sample: Modified) output message: 
+  |------------------------------------------------ 
+  | 
+  | 1025613 reads; of these:
+  |   1025613 (100.00%) were unpaired; of these:
+  |     17368 (1.69%) aligned 0 times
+  |     1008166 (98.30%) aligned exactly 1 time
+  |     79 (0.01%) aligned >1 times
+  | 98.31% overall alignment rate
+  \_________________________________________________________________________________________________________________________________________________________________________________________________________________________
+  /`````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````
+  |MutationCounter_Modified (RNA: r0393_flavi_nematode) (sample: Modified) output message: 
+  |--------------------------------------------------------------------------------------- 
+  | 
+  | Read lengths
+  | --------------------
+  | bin_range	frequency
+  | [0,49]	0.003670
+  | [50,99]	0.996330
+  | [100,149]	0.000000
+  | [150,199]	0.000000
+  | [200,249]	0.000000
+  | [250,299]	0.000000
+  | [300,349]	0.000000
+  | [350,399]	0.000000
+  | [400,449]	0.000000
+  | [450,499]	0.000000
+  | [500,549]	0.000000
+  | [550,599]	0.000000
+  | [600,649]	0.000000
+  | [650,699]	0.000000
+  | [700,749]	0.000000
+  | [750,799]	0.000000
+  | [800,849]	0.000000
+  | [850,899]	0.000000
+  | [900,949]	0.000000
+  | [950,999]	0.000000
+  | >=1000	0.000000
+  | --------------------
+  | 
+  | Mutations per read
+  | --------------------
+  | bin_left	frequency
+  | 0	0.359366
+  | 1	0.388454
+  | 2	0.189820
+  | 3	0.052657
+  | 4	0.008817
+  | 5	0.000855
+  | 6	0.000031
+  | 7	0.000000
+  | 8	0.000000
+  | 9	0.000000
+  | 10	0.000000
+  | 11	0.000000
+  | 12	0.000000
+  | 13	0.000000
+  | 14	0.000000
+  | 15	0.000000
+  | 16	0.000000
+  | 17	0.000000
+  | 18	0.000000
+  | 19	0.000000
+  | 20	0.000000
+  | --------------------
+  \_________________________________________________________________________________________________________________________________________________________________________________________________________________________
+. . . done at 2026-03-05 16:59:18
+Running process group 4 at 2026-03-05 16:59:18 . . .
+  Including these components:
+    Appender . . . started at 2026-03-05 16:59:18
+    ProgressMonitor . . . started at 2026-03-05 16:59:18
+    QualityTrimmer . . . started at 2026-03-05 16:59:18
+    Tab6Interleaver . . . started at 2026-03-05 16:59:18
+    BowtieAligner . . . started at 2026-03-05 16:59:18
+    MutationParser_Untreated . . . started at 2026-03-05 16:59:18
+    SplitToFile1 . . . started at 2026-03-05 16:59:18
+    MutationCounter_Untreated . . . started at 2026-03-05 16:59:18
+  /`````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````
+  |BowtieAligner (sample: Untreated) output message: 
+  |------------------------------------------------- 
+  | 
+  | 994887 reads; of these:
+  |   994887 (100.00%) were unpaired; of these:
+  |     9159 (0.92%) aligned 0 times
+  |     985680 (99.07%) aligned exactly 1 time
+  |     48 (0.00%) aligned >1 times
+  | 99.08% overall alignment rate
+  \_________________________________________________________________________________________________________________________________________________________________________________________________________________________
+  /`````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````
+  |MutationCounter_Untreated (RNA: r0393_flavi_nematode) (sample: Untreated) output message: 
+  |----------------------------------------------------------------------------------------- 
+  | 
+  | Read lengths
+  | --------------------
+  | bin_range	frequency
+  | [0,49]	0.001811
+  | [50,99]	0.998189
+  | [100,149]	0.000000
+  | [150,199]	0.000000
+  | [200,249]	0.000000
+  | [250,299]	0.000000
+  | [300,349]	0.000000
+  | [350,399]	0.000000
+  | [400,449]	0.000000
+  | [450,499]	0.000000
+  | [500,549]	0.000000
+  | [550,599]	0.000000
+  | [600,649]	0.000000
+  | [650,699]	0.000000
+  | [700,749]	0.000000
+  | [750,799]	0.000000
+  | [800,849]	0.000000
+  | [850,899]	0.000000
+  | [900,949]	0.000000
+  | [950,999]	0.000000
+  | >=1000	0.000000
+  | --------------------
+  | 
+  | Mutations per read
+  | --------------------
+  | bin_left	frequency
+  | 0	0.796455
+  | 1	0.181097
+  | 2	0.020890
+  | 3	0.001485
+  | 4	0.000070
+  | 5	0.000003
+  | 6	0.000000
+  | 7	0.000000
+  | 8	0.000000
+  | 9	0.000000
+  | 10	0.000000
+  | 11	0.000000
+  | 12	0.000000
+  | 13	0.000000
+  | 14	0.000000
+  | 15	0.000000
+  | 16	0.000000
+  | 17	0.000000
+  | 18	0.000000
+  | 19	0.000000
+  | 20	0.000000
+  | --------------------
+  \_________________________________________________________________________________________________________________________________________________________________________________________________________________________
+. . . done at 2026-03-05 17:00:12
+Running CalcProfile at 2026-03-05 17:00:12 . . .
+. . . done at 2026-03-05 17:00:14
+Running NormProfile at 2026-03-05 17:00:14 . . .
+/```````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````
+|NormProfile (RNA: r0393_flavi_nematode) output message: 
+|------------------------------------------------------- 
+| 
+| calculated normalization factor: {'A': 0.029485, 'C': 0.029485, 'U': 0.029485, 'G': 0.029485}
+\___________________________________________________________________________________________________________________________________________________________________________________________________________________________
+. . . done at 2026-03-05 17:00:16
+Running TabToShape at 2026-03-05 17:00:16 . . .
+. . . done at 2026-03-05 17:00:17
+Running RenderFigures at 2026-03-05 17:00:17 . . .
+/```````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````````
+|RenderFigures (RNA: r0393_flavi_nematode) output message: 
+|--------------------------------------------------------- 
+| 
+| SHAPE mode quality control checks:
+| 
+| (See README.md for explanation)
+| 
+| Read depth check:
+| 98.9% (89/90) nucleotides meet the minimum read depth of 5000
+| PASS
+| 
+| Mutation rate check:
+| 93.3% (83/89) nucleotides have positive mutation rates
+| above background
+| PASS: There is a clear difference in mutation rates between
+|       modified and untreated samples.
+| 
+| High background check:
+| 0.0% (0/89) nucleotides have high background mutation rates.
+| PASS: Not too many nucleotides with high background mutation rates.
+| 
+| Number highly reactive check:
+| 42.7% (38/89) nucleotides show high apparent reactivity.
+| PASS: The expected number of nucleotides or more are highly
+|       reactive.
+\___________________________________________________________________________________________________________________________________________________________________________________________________________________________
+. . . done at 2026-03-05 17:00:21
+Running RenderMappedDepths at 2026-03-05 17:00:21 . . .
+. . . done at 2026-03-05 17:00:24
+ShapeMapper run successfully completed at 2026-03-05 17:00:24.
+WARNING: amplicon primer trimming and read mapping filtering is not enabled. To enable, set primer sequence to lowercase and add the --amplicon option, or provide a file with primer pairs with the --primers option (see docs/primer_filtering.md).
+Deleting temp files. Use --output-temp to retain temp files.

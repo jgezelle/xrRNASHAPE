@@ -31,3 +31,6 @@ Thumbs.db
 
 # installed software 
 tools/
+
+# DMS data files
+DMS/work/
