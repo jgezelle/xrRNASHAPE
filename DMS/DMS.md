@@ -480,3 +480,398 @@ launch VARNA on local:
 ```bash
 java -jar /Users/jeaninegezelle/Applications/VARNA.jar
 ```
+
+# analysis of viromelib DMS, 150x150
+### Sep 3, 2026
+### refer to metadata sheet in `data/metadata`
+```bash
+srun --pty -t 06:00:00 -c 4 --mem=16G \
+    --chdir=/groups/as6282_gp/scratch_bkup/jgg2144/xrRNASHAPE/DMS/ \
+    /bin/bash -l
+
+conda activate viromelib
+
+DMSROOT=/groups/as6282_gp/scratch_bkup/jgg2144/xrRNASHAPE/DMS/
+```
+# 01_raw
+```bash
+SRC=/groups/as6282_gp/data_bkup/jgg2144/20260903_Aviti_150x150_flaviLib-DMS/ngs_data/Element_Biosciences_Aviti/AV100007/20260829_AV100007_082926_Sternberg_Aviti/083126_Bases2FastQ/Samples
+VIROMERAW=/groups/as6282_gp/scratch_bkup/jgg2144/xrrna_seq/viromelib/work/01_raw
+DMSRAW=/groups/as6282_gp/scratch_bkup/jgg2144/xrRNASHAPE/DMS/work/01_raw
+
+mkdir -p "$VIROMERAW" "$DMSRAW"
+
+ln -s ${SRC}/A3413/A3413_R1.fastq.gz $VIROMERAW/260903-r0441-10-R-3-A3413_R1.fastq.gz
+ln -s ${SRC}/A3413/A3413_R2.fastq.gz $VIROMERAW/260903-r0441-10-R-3-A3413_R2.fastq.gz
+ln -s ${SRC}/A3429/A3429_R1.fastq.gz $VIROMERAW/260903-r0441-10-X-3-A3429_R1.fastq.gz
+ln -s ${SRC}/A3429/A3429_R2.fastq.gz $VIROMERAW/260903-r0441-10-X-3-A3429_R2.fastq.gz
+ln -s ${SRC}/A3419/A3419_R1.fastq.gz $VIROMERAW/260903-r0441-10-R-4-A3419_R1.fastq.gz
+ln -s ${SRC}/A3419/A3419_R2.fastq.gz $VIROMERAW/260903-r0441-10-R-4-A3419_R2.fastq.gz
+ln -s ${SRC}/A3499/A3499_R1.fastq.gz $VIROMERAW/260903-r0441-10-X-4-A3499_R1.fastq.gz
+ln -s ${SRC}/A3499/A3499_R2.fastq.gz $VIROMERAW/260903-r0441-10-X-4-A3499_R2.fastq.gz
+ln -s ${SRC}/A3485/A3485_R1.fastq.gz $VIROMERAW/260903-r0441-01-R-3-A3485_R1.fastq.gz
+ln -s ${SRC}/A3485/A3485_R2.fastq.gz $VIROMERAW/260903-r0441-01-R-3-A3485_R2.fastq.gz
+ln -s ${SRC}/A3484/A3484_R1.fastq.gz $VIROMERAW/260903-r0441-01-X-3-A3484_R1.fastq.gz
+ln -s ${SRC}/A3484/A3484_R2.fastq.gz $VIROMERAW/260903-r0441-01-X-3-A3484_R2.fastq.gz
+ln -s ${SRC}/A3483/A3483_R1.fastq.gz $VIROMERAW/260903-r0441-01-R-4-A3483_R1.fastq.gz
+ln -s ${SRC}/A3483/A3483_R2.fastq.gz $VIROMERAW/260903-r0441-01-R-4-A3483_R2.fastq.gz
+ln -s ${SRC}/A3466/A3466_R1.fastq.gz $VIROMERAW/260903-r0441-01-X-4-A3466_R1.fastq.gz
+ln -s ${SRC}/A3466/A3466_R2.fastq.gz $VIROMERAW/260903-r0441-01-X-4-A3466_R2.fastq.gz
+ln -s ${SRC}/A3498/A3498_R1.fastq.gz $VIROMERAW/260903-r0416-10-R-1-A3498_R1.fastq.gz
+ln -s ${SRC}/A3498/A3498_R2.fastq.gz $VIROMERAW/260903-r0416-10-R-1-A3498_R2.fastq.gz
+ln -s ${SRC}/A3479/A3479_R1.fastq.gz $VIROMERAW/260903-r0416-10-X-1-A3479_R1.fastq.gz
+ln -s ${SRC}/A3479/A3479_R2.fastq.gz $VIROMERAW/260903-r0416-10-X-1-A3479_R2.fastq.gz
+ln -s ${SRC}/A3478/A3478_R1.fastq.gz $VIROMERAW/260903-r0416-10-R-2-A3478_R1.fastq.gz
+ln -s ${SRC}/A3478/A3478_R2.fastq.gz $VIROMERAW/260903-r0416-10-R-2-A3478_R2.fastq.gz
+ln -s ${SRC}/A3476/A3476_R1.fastq.gz $VIROMERAW/260903-r0416-10-X-2-A3476_R1.fastq.gz
+ln -s ${SRC}/A3476/A3476_R2.fastq.gz $VIROMERAW/260903-r0416-10-X-2-A3476_R2.fastq.gz
+ln -s ${SRC}/A3467/A3467_R1.fastq.gz $VIROMERAW/260903-r0416-01-R-1-A3467_R1.fastq.gz
+ln -s ${SRC}/A3467/A3467_R2.fastq.gz $VIROMERAW/260903-r0416-01-R-1-A3467_R2.fastq.gz
+ln -s ${SRC}/A3462/A3462_R1.fastq.gz $VIROMERAW/260903-r0416-01-X-1-A3462_R1.fastq.gz
+ln -s ${SRC}/A3462/A3462_R2.fastq.gz $VIROMERAW/260903-r0416-01-X-1-A3462_R2.fastq.gz
+ln -s ${SRC}/A3434/A3434_R1.fastq.gz $VIROMERAW/260903-r0416-01-R-2-A3434_R1.fastq.gz
+ln -s ${SRC}/A3434/A3434_R2.fastq.gz $VIROMERAW/260903-r0416-01-R-2-A3434_R2.fastq.gz
+ln -s ${SRC}/A3427/A3427_R1.fastq.gz $VIROMERAW/260903-r0416-01-X-2-A3427_R1.fastq.gz
+ln -s ${SRC}/A3427/A3427_R2.fastq.gz $VIROMERAW/260903-r0416-01-X-2-A3427_R2.fastq.gz
+ln -s ${SRC}/A3422/A3422_R1.fastq.gz $DMSRAW/260903-r0328-c-02-A3422_R1.fastq.gz
+ln -s ${SRC}/A3422/A3422_R2.fastq.gz $DMSRAW/260903-r0328-c-02-A3422_R2.fastq.gz
+ln -s ${SRC}/A3464/A3464_R1.fastq.gz $DMSRAW/260903-r0328-c-03-A3464_R1.fastq.gz
+ln -s ${SRC}/A3464/A3464_R2.fastq.gz $DMSRAW/260903-r0328-c-03-A3464_R2.fastq.gz
+ln -s ${SRC}/A3494/A3494_R1.fastq.gz $DMSRAW/260903-r0328-m-01-A3494_R1.fastq.gz
+ln -s ${SRC}/A3494/A3494_R2.fastq.gz $DMSRAW/260903-r0328-m-01-A3494_R2.fastq.gz
+ln -s ${SRC}/A3465/A3465_R1.fastq.gz $DMSRAW/260903-r0328-m-02-A3465_R1.fastq.gz
+ln -s ${SRC}/A3465/A3465_R2.fastq.gz $DMSRAW/260903-r0328-m-02-A3465_R2.fastq.gz
+ln -s ${SRC}/A3442/A3442_R1.fastq.gz $DMSRAW/260903-r0328-m-03-A3442_R1.fastq.gz
+ln -s ${SRC}/A3442/A3442_R2.fastq.gz $DMSRAW/260903-r0328-m-03-A3442_R2.fastq.gz
+ln -s ${SRC}/A3513/A3513_R1.fastq.gz $DMSRAW/260903-r0427-c-01-A3513_R1.fastq.gz
+ln -s ${SRC}/A3513/A3513_R2.fastq.gz $DMSRAW/260903-r0427-c-01-A3513_R2.fastq.gz
+ln -s ${SRC}/A3458/A3458_R1.fastq.gz $DMSRAW/260903-r0427-c-02-A3458_R1.fastq.gz
+ln -s ${SRC}/A3458/A3458_R2.fastq.gz $DMSRAW/260903-r0427-c-02-A3458_R2.fastq.gz
+ln -s ${SRC}/A3432/A3432_R1.fastq.gz $DMSRAW/260903-r0427-c-03-A3432_R1.fastq.gz
+ln -s ${SRC}/A3432/A3432_R2.fastq.gz $DMSRAW/260903-r0427-c-03-A3432_R2.fastq.gz
+ln -s ${SRC}/A3424/A3424_R1.fastq.gz $DMSRAW/260903-r0427-m-01-A3424_R1.fastq.gz
+ln -s ${SRC}/A3424/A3424_R2.fastq.gz $DMSRAW/260903-r0427-m-01-A3424_R2.fastq.gz
+ln -s ${SRC}/A3415/A3415_R1.fastq.gz $DMSRAW/260903-r0427-m-02-A3415_R1.fastq.gz
+ln -s ${SRC}/A3415/A3415_R2.fastq.gz $DMSRAW/260903-r0427-m-02-A3415_R2.fastq.gz
+ln -s ${SRC}/A3414/A3414_R1.fastq.gz $DMSRAW/260903-r0427-m-03-A3414_R1.fastq.gz
+ln -s ${SRC}/A3414/A3414_R2.fastq.gz $DMSRAW/260903-r0427-m-03-A3414_R2.fastq.gz
+ln -s ${SRC}/A3472/A3472_R1.fastq.gz $DMSRAW/260903-r0367-c-01-A3472_R1.fastq.gz
+ln -s ${SRC}/A3472/A3472_R2.fastq.gz $DMSRAW/260903-r0367-c-01-A3472_R2.fastq.gz
+ln -s ${SRC}/A3469/A3469_R1.fastq.gz $DMSRAW/260903-r0367-c-02-A3469_R1.fastq.gz
+ln -s ${SRC}/A3469/A3469_R2.fastq.gz $DMSRAW/260903-r0367-c-02-A3469_R2.fastq.gz
+ln -s ${SRC}/A3468/A3468_R1.fastq.gz $DMSRAW/260903-r0367-c-03-A3468_R1.fastq.gz
+ln -s ${SRC}/A3468/A3468_R2.fastq.gz $DMSRAW/260903-r0367-c-03-A3468_R2.fastq.gz
+ln -s ${SRC}/A3457/A3457_R1.fastq.gz $DMSRAW/260903-r0367-m-01-A3457_R1.fastq.gz
+ln -s ${SRC}/A3457/A3457_R2.fastq.gz $DMSRAW/260903-r0367-m-01-A3457_R2.fastq.gz
+ln -s ${SRC}/A3455/A3455_R1.fastq.gz $DMSRAW/260903-r0367-m-02-A3455_R1.fastq.gz
+ln -s ${SRC}/A3455/A3455_R2.fastq.gz $DMSRAW/260903-r0367-m-02-A3455_R2.fastq.gz
+ln -s ${SRC}/A3453/A3453_R1.fastq.gz $DMSRAW/260903-r0367-m-03-A3453_R1.fastq.gz
+ln -s ${SRC}/A3453/A3453_R2.fastq.gz $DMSRAW/260903-r0367-m-03-A3453_R2.fastq.gz
+```
+
+#### note that these $DMSRAW links make up 3 different test RNAs: r0367 (which is a mix of RppH only viromelib RNA), r0 (also viromelib, never with RppH), both to be analyzed together as the virome library (where the alignment reference will be Xrn1-resistant hits of the viromelib). 3rd RNA is r0427, simply the orsay virus, DMS-MaP.  
+
+# DMS-MaP of virome lib 
+### Sep 3, 2026 
+### make a reference file that has Xrn1-passing criteria: 
+in the spreadsheet (in data dir) `123_peaks_annotated20260721-apply-cutoffs20260824.xlsx`, apply criteria `n_reps_passing == 3`, `fail_reasons` blank, so only aligning to the most confidently placed Xrn1-resistant features. 
+
+also, in the sheet (in data dir) `accession_presence_by_sample20260820.csv`, which outputs accessions based on any detection in all X and no-X replicates, the accession must be present in all 3 X replicates. 
+
+led to `data/refseqs/virome20260903_pilot_library_20260319_Xrn1resistant_passing.fa` and `20260903passing_features.txt` which lists the feature headers. 
+
+result = 188 features, out of 1,558 features that had any peak call at all, out of 2,792 total entries
+
+the DMS-treated library is NOT Xrn1-treated, (and did not undergo adapter ligation) so includes all the input as well, and all sequences have the universal ends: 
+
+```
+LEAD5=GGATTAATATAAT
+END3=AAAGAAACAACAACAACAAC
+LEAD5_RC=ATTATATTAATCC
+END3_RC=GTTGTTGTTGTTGTTTCTTT
+PLATFORM_ADAPTER=AGATCGGAAGAGC
+```
+
+Since the DMS-modified sample was drawn from the same unselected input pool (not the Xrn1-digested/adapter-ligated fraction), its reads come from all features, not just the 188 that pass 
+
+will not align those reads only against the 188-feature FASTA, otherwise reads from the other ~2,600 features have nowhere correct to go — with Bowtie2's local, mismatch-tolerant alignment (needed for DMS mutational signal), some fraction of them will misalign into one of the 188 references instead of going unmapped, inflating background/mutation counts at real positions.
+
+### Plan: 
+**align against the full `pilot_library_20260319_uniqueIDs.fa`**
+
+**then,  subset** the `ShapeMapper` output (.shape/.profile files, one per target) down to the 188 passing feature IDs afterward for anything downstream (SHAPEwarp conversion, correlation with the CM clusters, etc.)
+
+The `passing_features.txt` list is exactly what to use for the subset
+
+### inspect reads
+```bash
+DMSROOT=/groups/as6282_gp/scratch_bkup/jgg2144/xrRNASHAPE/DMS
+RAW="$DMSROOT/work/01_raw"
+cd "$RAW"
+
+
+for R1 in 260903-r0367-*_R1.fastq.gz 260903-r0328-*_R1.fastq.gz; do
+  R2=${R1/_R1.fastq.gz/_R2.fastq.gz}
+  SAMPLE=$(basename "$R1" _R1.fastq.gz)
+
+  echo "=== $SAMPLE ==="
+
+  echo "--- R1, first 10 reads, first 30bp ---"
+  zcat "$R1" | head -40 | awk 'NR%4==2' | cut -c1-30
+
+  echo "--- R1, first 10 reads, last 30bp ---"
+  zcat "$R1" | head -40 | awk 'NR%4==2' | rev | cut -c1-30 | rev
+
+  echo "--- R2, first 10 reads, first 30bp ---"
+  zcat "$R2" | head -40 | awk 'NR%4==2' | cut -c1-30
+
+  echo "--- R2, first 10 reads, last 30bp ---"
+  zcat "$R2" | head -40 | awk 'NR%4==2' | rev | cut -c1-30 | rev
+
+  echo
+done
+```
+### use `seqkit` to get sample info 
+```bash
+cd "$RAW"
+
+seqkit stats -T 260903-r0367-*_R1.fastq.gz 260903-r0367-*_R2.fastq.gz \
+                260903-r0328-*_R1.fastq.gz 260903-r0328-*_R2.fastq.gz \
+  > read_counts_R1R2_DMS.tsv
+
+python3 - <<'EOF'
+import csv
+from collections import defaultdict
+
+rows = defaultdict(dict)
+with open('read_counts_R1R2_DMS.tsv') as f:
+    reader = csv.DictReader(f, delimiter='\t')
+    for row in reader:
+        fname = row['file']
+        sample = fname.split('_R')[0]
+        mate = 'R1' if '_R1.' in fname else 'R2'
+        rows[sample][mate] = int(row['num_seqs'])
+
+print(f"{'sample':<35}{'R1_reads':>12}{'R2_reads':>12}{'match':>8}")
+for sample, d in sorted(rows.items()):
+    r1 = d.get('R1', '?')
+    r2 = d.get('R2', '?')
+    match = 'OK' if r1 == r2 else 'MISMATCH'
+    print(f"{sample:<35}{r1:>12}{r2:>12}{match:>8}")
+EOF
+```
+# 02_trim
+
+```bash
+DMSROOT=/groups/as6282_gp/scratch_bkup/jgg2144/xrRNASHAPE/DMS
+RAW="$DMSROOT/work/01_raw"
+TRIM="$DMSROOT/work/02_trim"
+LOGS="$TRIM/logs"
+mkdir -p "$TRIM" "$LOGS"
+
+LEAD5=GGATTAATATAAT
+END3=AAAGAAACAACAACAACAAC
+LEAD5_RC=ATTATATTAATCC
+END3_RC=GTTGTTGTTGTTGTTTCTTT
+I7_ADAPTER=AGATCGGAAGAGCACACGTCTGAACTCCAGTCAC
+I7_ADAPTER_RC=GTGACTGGAGTTCAGACGTGTGCTCTTCCGATCT
+I5_ADAPTER=ACACTCTTTCCCTACACGACGCTCTTCCGATCT
+I5_ADAPTER_RC=AGATCGGAAGAGCGTCGTGTAGGGAAAGAGTGT
+
+cd "$TRIM"
+
+for R1 in "$RAW"/260903-r0367-*_R1.fastq.gz "$RAW"/260903-r0328-*_R1.fastq.gz; do
+  R2=${R1/_R1.fastq.gz/_R2.fastq.gz}
+  BASENAME=$(basename "$R1" _R1.fastq.gz)
+
+  echo "=== $BASENAME ==="
+
+  # --- Pass 1: trim the always-present boundary first ---
+  cutadapt -j 8 \
+    -g "^${LEAD5}" -G "^${END3_RC}" \
+    -a "${END3}" -A "${LEAD5_RC}" \
+    -m 20 --pair-filter=any \
+    -o "$TRIM/${BASENAME}_R1.pass1.fastq.gz" \
+    -p "$TRIM/${BASENAME}_R2.pass1.fastq.gz" \
+    "$R1" "$R2" \
+    > "$LOGS/${BASENAME}.cutadapt.pass1.txt"
+
+  # --- Pass 2: fallback adapter-only trim, all four orientations, both reads ---
+  cutadapt -j 8 \
+    -a "${I7_ADAPTER}" -a "${I7_ADAPTER_RC}" -a "${I5_ADAPTER}" -a "${I5_ADAPTER_RC}" \
+    -A "${I7_ADAPTER}" -A "${I7_ADAPTER_RC}" -A "${I5_ADAPTER}" -A "${I5_ADAPTER_RC}" \
+    -m 20 --pair-filter=any \
+    -o "$TRIM/${BASENAME}_R1.insert.fastq.gz" \
+    -p "$TRIM/${BASENAME}_R2.insert.fastq.gz" \
+    "$TRIM/${BASENAME}_R1.pass1.fastq.gz" "$TRIM/${BASENAME}_R2.pass1.fastq.gz" \
+    > "$LOGS/${BASENAME}.cutadapt.pass2.txt"
+
+  rm "$TRIM/${BASENAME}_R1.pass1.fastq.gz" "$TRIM/${BASENAME}_R2.pass1.fastq.gz"
+
+  echo "Finished: $BASENAME"
+done
+```
+
+# 03_qc
+```bash
+DMSROOT=/groups/as6282_gp/scratch_bkup/jgg2144/xrRNASHAPE/DMS
+TRIM="$DMSROOT/work/02_trim"
+QC="$DMSROOT/work/03_qc/260903"
+mkdir -p "$QC"
+
+fastqc -t 8 -o "$QC" "$TRIM"/260903-r0367-*.insert.fastq.gz "$TRIM"/260903-r0328-*.insert.fastq.gz
+
+multiqc -o "$QC" "$QC"
+```
+
+# 04_align
+
+```bash 
+DMSROOT=/groups/as6282_gp/scratch_bkup/jgg2144/xrRNASHAPE/DMS
+TRIM="$DMSROOT/work/02_trim"
+REF="$DMSROOT/data/refseqs/virome"
+OUT="$DMSROOT/work/04_align/virome/260903"
+mkdir -p "$OUT"
+
+# --- build index for the FULL library (one-time) ---
+bowtie2-build "$REF/pilot_library_20260319.uniqueIDs.fa" "$REF/pilot_library_full_idx"
+
+# --- initial 'triage' alignment against the full library, per replicate fastq pair ---
+for R1 in "$TRIM"/260903-r0367-*_R1.insert.fastq.gz "$TRIM"/260903-r0328-*_R1.insert.fastq.gz; do
+  R2=${R1/_R1.insert.fastq.gz/_R2.insert.fastq.gz}
+  BASENAME=$(basename "$R1" _R1.insert.fastq.gz)
+
+  echo "=== triage: $BASENAME ==="
+  bowtie2 --local -p 8 -x "$REF/pilot_library_full_idx" \
+    -1 "$R1" -2 "$R2" \
+    2> "$OUT/${BASENAME}.triage.bt2.log" \
+    | samtools sort -@ 8 -o "$OUT/${BASENAME}.triage.sorted.bam" -
+  samtools index "$OUT/${BASENAME}.triage.sorted.bam"
+done
+```
+```bash
+# --- recruit reads landing in the passing features ---
+for BAM in "$OUT"/*.triage.sorted.bam; do
+  BASENAME=$(basename "$BAM" .triage.sorted.bam)
+  samtools view "$BAM" $(tr '\n' ' ' < "$REF"/20260903passing_features.txt) \
+    | cut -f1 | sort -u > "$OUT/${BASENAME}.recruited_readnames.txt"
+
+  seqkit grep -f "$OUT/${BASENAME}.recruited_readnames.txt" \
+    "$TRIM/${BASENAME}_R1.insert.fastq.gz" -o "$OUT/${BASENAME}_R1.recruited.fastq.gz"
+  seqkit grep -f "$OUT/${BASENAME}.recruited_readnames.txt" \
+    "$TRIM/${BASENAME}_R2.insert.fastq.gz" -o "$OUT/${BASENAME}_R2.recruited.fastq.gz"
+done
+```
+#### 2 full genomes were included in this - Sindbis and Zika. Try Shapemapper simply without them first (186 features), to save computation, but note that already-recruited fastqs (from the triage step) were built using the old 188-feature region list, so they still contain reads that specifically landed in those two genome entries.
+
+# 04_sm
+submitted a test batch job: 
+
+(uses the `test5_features.fa` in `data/refseqs/virome`): 
+
+had to make 'safe' versions of the feature names without the `|`
+
+
+```bash
+cat > run_shapemapper_test5.sbatch << 'SLURM'
+#!/bin/bash
+#SBATCH --job-name=shapemapper_test5
+#SBATCH --output=%x_%j.out
+#SBATCH --error=%x_%j.err
+#SBATCH --cpus-per-task=8
+#SBATCH --mem=16G
+#SBATCH --time=02:00:00
+#SBATCH --partition=cpu
+
+set -euo pipefail
+
+source "/apps/ohpc/pub/apps/conda/3/etc/profile.d/conda.sh"
+conda activate viromelib
+export PATH="/groups/as6282_gp/scratch_bkup/jgg2144/xrRNASHAPE/tools/shapemapper2:$PATH"
+
+DMSROOT=/groups/as6282_gp/scratch_bkup/jgg2144/xrRNASHAPE/DMS
+REF="$DMSROOT/data/refseqs/virome"
+OUT="$DMSROOT/work/04_align/virome/260903"
+TEST="$DMSROOT/work/04_shapemapper/virome/260903/test5"
+mkdir -p "$TEST"
+
+# subsample ~100k read pairs per replicate to keep this fast and representative
+for f in "$OUT"/260903-r0367-m-*_R1.recruited.fastq.gz "$OUT"/260903-r0367-c-*_R1.recruited.fastq.gz; do
+  base=$(basename "$f" _R1.recruited.fastq.gz)
+  r2=${f/_R1.recruited.fastq.gz/_R2.recruited.fastq.gz}
+  seqkit sample -2 -n 100000 -s 42 "$f"  -o "$TEST/${base}_R1.test.fastq.gz"
+  seqkit sample -2 -n 100000 -s 42 "$r2" -o "$TEST/${base}_R2.test.fastq.gz"
+done
+
+START=$(date +%s)
+
+shapemapper \
+  --name r0367_test5 \
+  --target "$REF/test5_features.safe.fa" \
+  --modified   --R1 "$TEST"/260903-r0367-m-*_R1.test.fastq.gz --R2 "$TEST"/260903-r0367-m-*_R2.test.fastq.gz \
+  --untreated  --R1 "$TEST"/260903-r0367-c-*_R1.test.fastq.gz --R2 "$TEST"/260903-r0367-c-*_R2.test.fastq.gz \
+  --dms \
+  --star-aligner \
+  --per-read-histograms \
+  --output-parsed-mutations \
+  --nproc 8 \
+  --overwrite \
+  --out "$TEST/r0367_test5"
+
+END=$(date +%s)
+echo "TEST RUN WALLTIME: $((END - START)) seconds for 5 targets, ~100k read pairs/replicate"
+SLURM
+
+sbatch run_shapemapper_test5.sbatch
+```
+
+```
+Submitted batch job 318329
+```
+to confirm it's running:
+```bash
+squeue -u $USER 
+```
+
+`tail -f shapemapper_test5_<jobid>.out` to watch it:
+
+```bash
+`tail -f shapemapper_test5_318329.out` 
+```
+
+once it's fully done, will grab the `TEST RUN WALLTIME` line from the .out file, since that's the actual number to apply to the full 186-target run.
+
+
+## ------------didn't work sep 3---------------------------------
+## ShapeMapper2 – on all sequence features
+```bash
+DMSROOT=/groups/as6282_gp/scratch_bkup/jgg2144/xrRNASHAPE/DMS
+REF="$DMSROOT/data/refseqs/virome"
+OUT="$DMSROOT/work/04_align/virome/260903"
+SM_OUT="$DMSROOT/work/04_shapemapper/virome/260903"
+mkdir -p "$SM_OUT"
+
+shapemapper \
+  --name r0367_Xrn1passing_DMS \
+  --target "$REF/20260903_pilot_library_20260319_Xrn1resistant_passing.fa" \
+  --modified   --R1 "$OUT"/260903-r0367-m-*_R1.recruited.fastq.gz --R2 "$OUT"/260903-r0367-m-*_R2.recruited.fastq.gz \
+  --untreated  --R1 "$OUT"/260903-r0367-c-*_R1.recruited.fastq.gz --R2 "$OUT"/260903-r0367-c-*_R2.recruited.fastq.gz \
+  --dms \
+  --per-read-histograms \
+  --output-parsed-mutations \
+  --nproc 8 \
+  --overwrite \
+  --out "$SM_OUT/r0367_Xrn1passing_DMS"
+
+shapemapper \
+  --name r0328_Xrn1passing_DMS \
+  --target "$REF/20260903_pilot_library_20260319_Xrn1resistant_passing.fa" \
+  --modified   --R1 "$OUT"/260903-r0328-m-*_R1.recruited.fastq.gz --R2 "$OUT"/260903-r0328-m-*_R2.recruited.fastq.gz \
+  --untreated  --R1 "$OUT"/260903-r0328-c-*_R1.recruited.fastq.gz --R2 "$OUT"/260903-r0328-c-*_R2.recruited.fastq.gz \
+  --dms \
+  --per-read-histograms \
+  --output-parsed-mutations \
+  --nproc 8 \
+  --overwrite \
+  --out "$SM_OUT/r0328_Xrn1passing_DMS"
+```

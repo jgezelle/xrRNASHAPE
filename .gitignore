@@ -35,3 +35,5 @@ tools/
 # DMS data files
 DMS/work/
 DMS/*.txt
+work-Helen/
+data/
