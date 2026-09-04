@@ -771,16 +771,17 @@ submitted a test batch job:
 
 had to make 'safe' versions of the feature names without the `|`
 
+remove DMS mode for now, because I used higher pH for 'all four bases' 
 
 ```bash
-cat > run_shapemapper_test5.sbatch << 'SLURM'
+cat > run_shapemapper_test5_nodms.sbatch << 'SLURM'
 #!/bin/bash
-#SBATCH --job-name=shapemapper_test5
+#SBATCH --job-name=shapemapper_test5_nodms
 #SBATCH --output=%x_%j.out
 #SBATCH --error=%x_%j.err
 #SBATCH --cpus-per-task=8
 #SBATCH --mem=16G
-#SBATCH --time=02:00:00
+#SBATCH --time=00:30:00
 #SBATCH --partition=cpu
 
 set -euo pipefail
@@ -792,10 +793,10 @@ export PATH="/groups/as6282_gp/scratch_bkup/jgg2144/xrRNASHAPE/tools/shapemapper
 DMSROOT=/groups/as6282_gp/scratch_bkup/jgg2144/xrRNASHAPE/DMS
 REF="$DMSROOT/data/refseqs/virome"
 OUT="$DMSROOT/work/04_align/virome/260903"
-TEST="$DMSROOT/work/04_shapemapper/virome/260903/test5"
+TEST="$DMSROOT/work/04_shapemapper/virome/260903/test5_nodms"
 mkdir -p "$TEST"
 
-# subsample ~100k read pairs per replicate to keep this fast and representative
+# reuse the same subsampled reads if they're still there; otherwise resample
 for f in "$OUT"/260903-r0367-m-*_R1.recruited.fastq.gz "$OUT"/260903-r0367-c-*_R1.recruited.fastq.gz; do
   base=$(basename "$f" _R1.recruited.fastq.gz)
   r2=${f/_R1.recruited.fastq.gz/_R2.recruited.fastq.gz}
@@ -806,40 +807,110 @@ done
 START=$(date +%s)
 
 shapemapper \
-  --name r0367_test5 \
+  --name r0367_test5_nodms \
   --target "$REF/test5_features.safe.fa" \
   --modified   --R1 "$TEST"/260903-r0367-m-*_R1.test.fastq.gz --R2 "$TEST"/260903-r0367-m-*_R2.test.fastq.gz \
   --untreated  --R1 "$TEST"/260903-r0367-c-*_R1.test.fastq.gz --R2 "$TEST"/260903-r0367-c-*_R2.test.fastq.gz \
-  --dms \
   --star-aligner \
   --per-read-histograms \
   --output-parsed-mutations \
   --nproc 8 \
   --overwrite \
-  --out "$TEST/r0367_test5"
+  --out "$TEST/r0367_test5_nodms"
 
 END=$(date +%s)
-echo "TEST RUN WALLTIME: $((END - START)) seconds for 5 targets, ~100k read pairs/replicate"
+echo "TEST RUN WALLTIME (no --dms): $((END - START)) seconds for 5 targets, ~100k read pairs/replicate"
 SLURM
 
-sbatch run_shapemapper_test5.sbatch
-```
-
-```
-Submitted batch job 318329
-```
-to confirm it's running:
-```bash
-squeue -u $USER 
-```
-
-`tail -f shapemapper_test5_<jobid>.out` to watch it:
-
-```bash
-`tail -f shapemapper_test5_318329.out` 
+sbatch run_shapemapper_test5_nodms.sbatch
 ```
 
 once it's fully done, will grab the `TEST RUN WALLTIME` line from the .out file, since that's the actual number to apply to the full 186-target run.
+
+**note - already seeing a high multi-mapping rate!!**
+
+also of note, "too short" rate  - STAR's default minimum alignment-length filtering is stricter than Bowtie2's `--local` mode (used in first triage alignment), so some fraction of reads that passed triage may not clear STAR's own length threshold here
+
+will need to check the first output log , the actual QC section (read depth / normalization pass-fail per target),
+
+check if alignment-rate numbers translated into usable depth or not
+
+revisit the STAR filter settings  if a lot of targets end up depth-starved despite having plenty of recruited reads to draw from (even though only aligning to a small subset)
+
+STAR is throwing out a lot of sequences, and many (all) are failing due to lack of depth above 5000 reads. 
+
+abandon STAR and try to avoid throw out reads: 
+no `--star-aligner` mode: 
+
+```bash
+cat > run_shapemapper_virome_full.sbatch << 'SLURM'
+#!/bin/bash
+#SBATCH --job-name=shapemapper_virome_full
+#SBATCH --output=%x_%j.out
+#SBATCH --error=%x_%j.err
+#SBATCH --cpus-per-task=8
+#SBATCH --mem=32G
+#SBATCH --time=06:00:00
+#SBATCH --partition=cpu
+
+set -euo pipefail
+
+source "/apps/ohpc/pub/apps/conda/3/etc/profile.d/conda.sh"
+conda activate viromelib
+export PATH="/groups/as6282_gp/scratch_bkup/jgg2144/xrRNASHAPE/tools/shapemapper2:$PATH"
+
+DMSROOT=/groups/as6282_gp/scratch_bkup/jgg2144/xrRNASHAPE/DMS
+REF="$DMSROOT/data/refseqs/virome"
+OUT="$DMSROOT/work/04_align/virome/260903"
+SM_OUT="$DMSROOT/work/04_shapemapper/virome/260903"
+mkdir -p "$SM_OUT"
+
+shapemapper \
+  --name r0367_Xrn1passing \
+  --target "$REF/20260903_pilot_library_20260319_Xrn1resistant_passing_nogenomes.safe.fa" \
+  --modified   --R1 "$OUT"/260903-r0367-m-*_R1.recruited.fastq.gz --R2 "$OUT"/260903-r0367-m-*_R2.recruited.fastq.gz \
+  --untreated  --R1 "$OUT"/260903-r0367-c-*_R1.recruited.fastq.gz --R2 "$OUT"/260903-r0367-c-*_R2.recruited.fastq.gz \
+  --per-read-histograms \
+  --output-parsed-mutations \
+  --nproc 8 \
+  --overwrite \
+  --out "$SM_OUT/r0367_Xrn1passing"
+
+shapemapper \
+  --name r0328_Xrn1passing \
+  --target "$REF/20260903_pilot_library_20260319_Xrn1resistant_passing_nogenomes.safe.fa" \
+  --modified   --R1 "$OUT"/260903-r0328-m-*_R1.recruited.fastq.gz --R2 "$OUT"/260903-r0328-m-*_R2.recruited.fastq.gz \
+  --untreated  --R1 "$OUT"/260903-r0328-c-*_R1.recruited.fastq.gz --R2 "$OUT"/260903-r0328-c-*_R2.recruited.fastq.gz \
+  --per-read-histograms \
+  --output-parsed-mutations \
+  --nproc 8 \
+  --overwrite \
+  --out "$SM_OUT/r0328_Xrn1passing"
+SLURM
+
+sbatch run_shapemapper_virome_full.sbatch
+```
+```bash
+squeue -u $USER
+tail -f shapemapper_virome_full_<jobid>.out
+```
+remaining concerns: 
+
+```
+ 23.4% (186/794) nucleotides meet the minimum read depth of 5000
+ ```
+
+
+the reference is longer than the tiles. the coverage may not be good for all parts of the reference, because some tiles might not be represented or mapping. 
+
+how to fix?
+
+revisit: combine all 11 replicates,(6 treated, 5 untreated) because they are the same sample, just different 'biological' replicates? aka different source RNA, with one RppH-treated. revisit, how are replicates currently being combined?
+
+because now, if the untreated has genuinely lower read depth, combing replicates would bring up untreated signal which is contributing to 'fails' 
+
+ 
+
 
 
 ## ------------didn't work sep 3---------------------------------
@@ -875,3 +946,12 @@ shapemapper \
   --overwrite \
   --out "$SM_OUT/r0328_Xrn1passing_DMS"
 ```
+
+separate issue now: 
+```
+ 23.4% (186/794) nucleotides meet the minimum read depth of 5000
+```
+
+the reference is longer than the tiles. the coverage may not be good for all parts of the reference, because some tiles might not be represented or mapping. how to fix? 
+
+
