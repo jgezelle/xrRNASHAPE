@@ -2,23 +2,36 @@
 
 Draft 1, Oct 7, 2026. Updated as the pipeline runs.
 
-Processing happens in the DMS repo (`xrRNASHAPE/DMS`). This doc keeps a record in viromelib.
+The work is split across two repos:
+
+- **viromelib** (`xrrna_seq/viromelib`) runs steps 01-03: download and link. The scripts handle the
+  whole sequencing run, which also had a scnv sample.
+  - `scripts/`: `config_20260930.sh`, `01_filter_manifest.sh`, `02_download.sh(.sbatch)`, `03_link_raw.sh`
+  - `data/metadata/`, `data/manifests/`: sample sheet and manifests
+  - `workflows/viromelib_DMS.md`: a short pointer to this doc
+- **DMS** (`xrRNASHAPE/DMS`) runs step 04 onward: trim, triage, ShapeMapper and analysis.
+  - `workflows/viromelib_DMS.md`: this doc
+  - `scripts/`: `dms_virome_260930.sbatch`, `dms_virome_pooled*.sbatch`
+  - `work/01_raw` (links made by step 03) through `work/04_shapemapper`
+
+Step 03 is the handoff between them: it links the DMS samples into `DMS/work/01_raw`.
 
 - Raw data: `/groups/as6282_gp/data_bkup/jgg2144/20260930_Aviti_150x150_DMS-virome-scnv`
 - Run log: `README_20260930.md` (in the raw data dir, linked in `viromelib/data/manifests/`)
-- Sample metadata: `samples20260930.xlsx`
+- Sample metadata: `samples20260930.xlsx`, `metadata20260903.xlsx`
 
 ## Samples
 
-20260930 run only. 4 replicates per condition: V2 and V3 of r0367 (DMS 6/26) and r0328 (DMS 7/9).
+4 replicates per condition: V2 and V3 of r0367 (DMS 6/26) and r0328 (DMS 7/9).
 
 ```bash
 MOD_IDS="A3455 A3453 A3465 A3442"   # DMS (m)
 CTL_IDS="A3469 A3468 A3422 A3464"   # ethanol (c)
 ```
 
-The same libraries were also sequenced in 20260903 under different replicate numbers (V1 was
-dropped this time). That run isn't used here.
+The same 8 libraries (same barcodes) were also sequenced in 20260903, under different replicate
+numbers in the link names. V1 was dropped this time. Step 05 uses 260930 only; step 05b pools both
+runs for each library, matched by A-ID.
 
 ---
 
@@ -261,6 +274,14 @@ sbatch scripts/dms_virome_pooled.sbatch
 Ran Oct 9: job 843522, 3h19m, peak 60.7G (raised to 96G in the script). Pairing confirmed in the log:
 each A-ID with one 260930 and one 260903 file. ShapeMapper flagged 154 RNAs (down from 168 with
 260930 alone; 14 now pass, none newly fail). Controls are still the limiting side.
+Coverage, pooled vs 260930 alone (`coverage_930_vs_pooled.png`). RNAs with >=50% of nts at depth in
+both conditions: 79 vs 49 at 5,000; 134 vs 102 at 2,000; 157 vs 139 at 1,000. Median depth per RNA
+went up about 1.7x on both sides.
+
+**Working depth cutoff: 2,000** (chosen Oct 9). ShapeMapper only normalizes positions above its
+`--min-depth` (default 5,000), so the pooled run is repeated with `--min-depth 2000`:
+`scripts/dms_virome_pooled_md2000.sbatch` -> `work/04_shapemapper/virome/260903-260930/virome_Xrn1passing_260903-260930_md2000`.
+Working set for 06: RNAs with >=50% of nts at depth >=2,000 in both conditions (134 of 186).
 
 ## 06. Analysis of the profiles (not started)
 
