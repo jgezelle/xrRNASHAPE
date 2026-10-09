@@ -1,0 +1,8 @@
+# data files
+data/
+*.out
+*.tsv 
+*.err
+*.csv
+*.xlsx
+*.txt

@@ -33,7 +33,7 @@ Folding conditions: 5 mM MgCl2 <br>
 
 ### establish environment: 
 ```bash
-srun --pty -t 04:00:00 -c 4 --mem=16G \
+srun --pty -t 06:00:00 -c 4 --mem=16G \
     --chdir=/groups/as6282_gp/scratch_bkup/jgg2144/xrRNASHAPE/DMS \
     /bin/bash -l
 
@@ -909,42 +909,27 @@ revisit: combine all 11 replicates,(6 treated, 5 untreated) because they are the
 
 because now, if the untreated has genuinely lower read depth, combing replicates would bring up untreated signal which is contributing to 'fails' 
 
- 
 
 
-
-## ------------didn't work sep 3---------------------------------
-## ShapeMapper2 – on all sequence features
+### try sm with pooling all replicates
 ```bash
 DMSROOT=/groups/as6282_gp/scratch_bkup/jgg2144/xrRNASHAPE/DMS
 REF="$DMSROOT/data/refseqs/virome"
 OUT="$DMSROOT/work/04_align/virome/260903"
 SM_OUT="$DMSROOT/work/04_shapemapper/virome/260903"
-mkdir -p "$SM_OUT"
 
 shapemapper \
-  --name r0367_Xrn1passing_DMS \
-  --target "$REF/20260903_pilot_library_20260319_Xrn1resistant_passing.fa" \
-  --modified   --R1 "$OUT"/260903-r0367-m-*_R1.recruited.fastq.gz --R2 "$OUT"/260903-r0367-m-*_R2.recruited.fastq.gz \
-  --untreated  --R1 "$OUT"/260903-r0367-c-*_R1.recruited.fastq.gz --R2 "$OUT"/260903-r0367-c-*_R2.recruited.fastq.gz \
-  --dms \
+  --name virome_pooled_Xrn1passing \
+  --target "$REF/20260903_pilot_library_20260319_Xrn1resistant_passing_nogenomes.safe.fa" \
+  --modified   --R1 "$OUT"/260903-r0367-m-*_R1.recruited.fastq.gz "$OUT"/260903-r0328-m-*_R1.recruited.fastq.gz \
+               --R2 "$OUT"/260903-r0367-m-*_R2.recruited.fastq.gz "$OUT"/260903-r0328-m-*_R2.recruited.fastq.gz \
+  --untreated  --R1 "$OUT"/260903-r0367-c-*_R1.recruited.fastq.gz "$OUT"/260903-r0328-c-*_R1.recruited.fastq.gz \
+               --R2 "$OUT"/260903-r0367-c-*_R2.recruited.fastq.gz "$OUT"/260903-r0328-c-*_R2.recruited.fastq.gz \
   --per-read-histograms \
   --output-parsed-mutations \
   --nproc 8 \
   --overwrite \
-  --out "$SM_OUT/r0367_Xrn1passing_DMS"
-
-shapemapper \
-  --name r0328_Xrn1passing_DMS \
-  --target "$REF/20260903_pilot_library_20260319_Xrn1resistant_passing.fa" \
-  --modified   --R1 "$OUT"/260903-r0328-m-*_R1.recruited.fastq.gz --R2 "$OUT"/260903-r0328-m-*_R2.recruited.fastq.gz \
-  --untreated  --R1 "$OUT"/260903-r0328-c-*_R1.recruited.fastq.gz --R2 "$OUT"/260903-r0328-c-*_R2.recruited.fastq.gz \
-  --dms \
-  --per-read-histograms \
-  --output-parsed-mutations \
-  --nproc 8 \
-  --overwrite \
-  --out "$SM_OUT/r0328_Xrn1passing_DMS"
+  --out "$SM_OUT/virome_pooled_Xrn1passing"
 ```
 
 separate issue now: 
@@ -954,4 +939,243 @@ separate issue now:
 
 the reference is longer than the tiles. the coverage may not be good for all parts of the reference, because some tiles might not be represented or mapping. how to fix? 
 
+```bash
 
+DMSROOT=/groups/as6282_gp/scratch_bkup/jgg2144/xrRNASHAPE/DMS
+REF="$DMSROOT/data/refseqs/virome"
+OUT="$DMSROOT/work/04_align/virome/260903"
+SM_OUT="$DMSROOT/work/04_shapemapper/virome/260903"
+
+shapemapper \
+  --name virome_pooled_Xrn1passing \
+  --target "$REF/20260903_pilot_library_20260319_Xrn1resistant_passing_nogenomes.safe.fa" \
+  --modified   --R1 "$OUT"/260903-r0367-m-*_R1.recruited.fastq.gz "$OUT"/260903-r0328-m-*_R1.recruited.fastq.gz \
+               --R2 "$OUT"/260903-r0367-m-*_R2.recruited.fastq.gz "$OUT"/260903-r0328-m-*_R2.recruited.fastq.gz \
+  --untreated  --R1 "$OUT"/260903-r0367-c-*_R1.recruited.fastq.gz "$OUT"/260903-r0328-c-*_R1.recruited.fastq.gz \
+               --R2 "$OUT"/260903-r0367-c-*_R2.recruited.fastq.gz "$OUT"/260903-r0328-c-*_R2.recruited.fastq.gz \
+  --per-read-histograms \
+  --output-parsed-mutations \
+  --nproc 8 \
+  --overwrite \
+  --out "$SM_OUT/virome_pooled_Xrn1passing"
+  ```
+
+  #### look at coverage 
+
+  ```bash
+  SCRIPTS="$ROOT/scripts"
+  python3 "$SCRIPTS/extract_covered_windows.py" --glob "$SM_OUT/virome_pooled_Xrn1passing/*_profile.txt" --out pooled_windows.tsv
+  ```
+
+  check untreated depth specifically - 
+  ```bash
+  python3 - <<'PYEOF'
+import csv
+
+with open("pooled_windows.tsv") as f:
+    reader = csv.DictReader(f, delimiter='\t')
+    rows = [r for r in reader if r['window_length'] and int(r['window_length']) > 0]
+
+n_total = len(rows)
+n_unt_pass = sum(1 for r in rows if r['unt_clears_5000'] == 'True')
+n_unt_fail = n_total - n_unt_pass
+
+print(f"Targets with a real covered window: {n_total}")
+print(f"  -- of those, untreated ALSO clears 5000 in that window: {n_unt_pass}")
+print(f"  -- of those, untreated still short of 5000: {n_unt_fail}")
+
+ratios = [float(r['mod_unt_ratio']) for r in rows if r['mod_unt_ratio']]
+if ratios:
+    ratios.sort()
+    print(f"\nmod/unt depth ratio in-window: min={ratios[0]:.2f} median={ratios[len(ratios)//2]:.2f} max={ratios[-1]:.2f}")
+PYEOF
+  ```
+
+  113 of the 186 targets (61 perc) have usable, well-covered reactivity data
+
+#### sort the outputs into .txt 
+```bash
+python3 - <<'PYEOF'
+import csv
+
+with open("pooled_windows.tsv") as f:
+    reader = csv.DictReader(f, delimiter='\t')
+    rows = [r for r in reader]
+
+# only keep the primary window per target (skip any "_window2" secondary entries)
+primary = [r for r in rows if '_window' not in r['target'] or r['target'].count('_window') == 0]
+
+good, marginal, no_window = [], [], []
+for r in primary:
+    wlen = int(r['window_length']) if r['window_length'] else 0
+    if wlen == 0:
+        no_window.append(r['target'])
+    elif r['unt_clears_5000'] == 'True':
+        good.append(r['target'])
+    else:
+        marginal.append((r['target'], r['mod_unt_ratio'], r['unt_depth_max_in_window']))
+
+with open("targets_good.txt", "w") as f:
+    f.write('\n'.join(good) + '\n')
+
+with open("targets_marginal.txt", "w") as f:
+    f.write("target\tmod_unt_ratio\tunt_depth_max\n")
+    for t, ratio, unt_max in sorted(marginal, key=lambda x: float(x[1]) if x[1] else 999):
+        f.write(f"{t}\t{ratio}\t{unt_max}\n")
+
+with open("targets_no_window.txt", "w") as f:
+    f.write('\n'.join(no_window) + '\n')
+
+print(f"good: {len(good)} -> targets_good.txt")
+print(f"marginal: {len(marginal)} -> targets_marginal.txt (sorted best-ratio-first)")
+print(f"no_window: {len(no_window)} -> targets_no_window.txt")
+PYEOF
+```
+
+check outcome for specific failing accession - 
+```bash
+grep "NC_003516" pooled_windows.tsv
+```
+
+look at the decently covered accessions, and check them against known CM hits
+
+there are 50 of the 186 features with a known CM family match — 19 Class 1b, 15 Class 1a, 12 Class 3/NAR, 4 Class 4 — versus 138 none
+
+use `targets_good.txt` (the 102 with usable DMS reactivity) to join against the viromelib peaks table
+
+## merge the information from the DMS reactivity (coverage), to the master sheet containing library passing hits and CM hits: 
+```bash
+DMSROOT=/groups/as6282_gp/scratch_bkup/jgg2144/xrRNASHAPE/DMS
+REF="$DMSROOT/data/refseqs/virome"
+SM_OUT="$DMSROOT/work/04_shapemapper/virome/260903"
+SCRIPTS="$DMSROOT/scripts"
+
+MASTER="$DMSROOT/data/123_peaks_annotated20260721-apply-cutoffs20260824.xlsx"
+WINDOWS="$DMSROOT/pooled_windows.tsv"
+NAMEMAP="$REF/20260903_pilot_library_20260319_Xrn1resistant_passing_nogenomes.namemap.tsv"
+OUT="$DMSROOT/123_peaks_annotated_with_dms.csv"
+
+python3 "$SCRIPTS/merge_dms_into_master.py" \
+  --master "$MASTER" \
+  --windows "$WINDOWS" \
+  --namemap "$NAMEMAP" \
+  --run-prefix virome_pooled_Xrn1passing_ \
+  --out "$OUT"
+```
+
+## shapeKnots with select accessions with known CMs
+note - it's possible that the well-covered region in DMS is NOT the xrRNA / structure of interest, in which case sorting by reactivity would be uninformative. 
+
+### check for window in DMS relative to passing tiles:
+```bash
+DMSROOT=/groups/as6282_gp/scratch_bkup/jgg2144/xrRNASHAPE/DMS
+SCRIPTS="$DMSROOT/scripts"
+
+python3 "$SCRIPTS/check_window_vs_stall_site.py" \
+  --master "$DMSROOT/123_peaks_annotated_with_dms.csv" \
+  --buffer 25 \
+  --out "$DMSROOT/window_stall_overlap_check_buf25.csv"
+```
+check two solid proofs of principle: 
+```bash
+grep -E "NC_035889|NC_015843" "$DMSROOT/window_stall_overlap_check_buf25.csv"
+```
+
+#### check on the depth in the xrRNA region 
+
+```bash
+python3 "$SCRIPTS/check_stall_region_depth.py" \
+  --master "$DMSROOT/123_peaks_annotated_with_dms.csv" \
+  --profiles-glob "$SM_OUT/virome_pooled_Xrn1passing/*_profile.txt" \
+  --xrrna-length 80 \
+  --min-depth 5000 \
+  --out "$DMSROOT/stall_region_depth_check.csv"
+```
+
+### get the covered regions 
+```bash
+grep "COVERED" "$DMSROOT/stall_region_depth_check.csv" | grep -v NOT_COVERED > "$DMSROOT/covered_stall_regions.txt"
+```
+
+### merge stall check into master 
+```bash
+DMSROOT=/groups/as6282_gp/scratch_bkup/jgg2144/xrRNASHAPE/DMS
+SCRIPTS="$DMSROOT/scripts"
+
+python3 "$SCRIPTS/merge_stall_check_into_master.py" \
+  --master "$DMSROOT/123_peaks_annotated_with_dms.csv" \
+  --stall-check "$DMSROOT/stall_region_depth_check.csv" \
+  --out "$DMSROOT/data/123_peaks_annotated_with_dms_final.csv"
+```
+```
+Wrote 30775 rows to /groups/as6282_gp/scratch_bkup/jgg2144/xrRNASHAPE/DMS/data/123_peaks_annotated_with_dms_final.csv
+dms_stall_region_status
+not_checked    26876
+NOT_COVERED     2755
+COVERED         1144
+```
+pull the covered accessions: 
+```bash
+python3 - <<'PYEOF'
+import pandas as pd
+
+df = pd.read_csv("data/123_peaks_annotated_with_dms_final.csv")
+
+# collapse to one row per accession
+covered = df[df['dms_stall_region_status'] == 'COVERED']
+covered_accessions = covered[['accession', 'dms_stall_region_best_pct']].drop_duplicates('accession')
+
+print(f"n unique COVERED accessions: {len(covered_accessions)}")
+
+# join against known family info (already present on this master as the .cm_hit columns)
+cm_cols = [c for c in df.columns if c.endswith('.cm_hit')]
+
+def which_family(row):
+    hits = [c.replace('.cm_hit','') for c in cm_cols if pd.notna(row[c])]
+    return ';'.join(hits) if hits else None
+
+df['known_family'] = df.apply(which_family, axis=1)
+family_lookup = df.groupby('accession').agg({
+    'known_family': lambda x: ';'.join(sorted(set(v for v in x if isinstance(v, str) and v))) or None,
+    'family': 'first', 'genus': 'first', 'species': 'first',
+}).reset_index()
+
+result = covered_accessions.merge(family_lookup, on='accession', how='left')
+result = result.sort_values('dms_stall_region_best_pct', ascending=False)
+
+known = result[result['known_family'].notna()]
+print(f"\nn COVERED accessions with a known CM family match: {len(known)}")
+print(known.to_string(index=False))
+
+result.to_csv("covered_accessions_with_family.csv", index=False)
+print("\nwrote covered_accessions_with_family.csv")
+PYEOF
+```
+14 known-structure hits, 13 of them at 100 perc coverage, spanning 4 different xrRNA classes (1a, 1b, 2, and 3/NAR). 
+
+## try ZIKV as proof of principle with reactivity profile: 
+```bash
+DMSROOT=/groups/as6282_gp/scratch_bkup/jgg2144/xrRNASHAPE/DMS
+SM_OUT="$DMSROOT/work/04_shapemapper/virome/260903/virome_pooled_Xrn1passing"
+SCRIPTS="$DMSROOT/scripts"
+FOLD="$DMSROOT/work/05_fold/virome"
+mkdir -p "$FOLD"
+cd "$FOLD"
+
+conda activate rnastruct
+export DATAPATH="$CONDA_PREFIX/share/rnastructure/data_tables"
+
+python3 "$SCRIPTS/make_shapeknots_inputs.py" \
+  --profile "$SM_OUT/virome_pooled_Xrn1passing_NC_035889.1_10329-10808_inferred_3UTR_profile.txt" \
+  --out-prefix zikv_NC_035889.1
+
+ShapeKnots \
+  zikv_NC_035889.1.fa \
+  zikv_NC_035889.1.ct \
+  -sh zikv_NC_035889.1.shape \
+  -m 3 \
+  -w 5
+
+ct2dot zikv_NC_035889.1.ct 1 zikv_NC_035889.1.dbn
+cat zikv_NC_035889.1.dbn
+```
