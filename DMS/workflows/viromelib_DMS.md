@@ -12,13 +12,14 @@ The work is split across two repos:
 - **DMS** (`xrRNASHAPE/DMS`) runs step 04 onward: trim, triage, ShapeMapper and analysis.
   - `workflows/viromelib_DMS.md`: this doc
   - `workflows/06d_figures.Rmd`: step 06d, figures and report (R Markdown, run on your laptop)
+  - `workflows/07_figures.Rmd`: step 07 figures (single RNAs, CM classes; R Markdown, laptop)
   - `scripts/`:
     - `dms_virome_260930.sbatch`: step 05, 260930 only
     - `dms_virome_260930_dmsmode.sbatch`: step 05 with `--dms`
     - `dms_virome_pooled.sbatch`: step 05b, 260903 + 260930
     - `dms_virome_pooled_md2000.sbatch`: step 05b with `--min-depth 2000` (working cutoff; "md" = minimum depth, see 05b)
     - `dms_virome_pooled_md2000_dmsmode.sbatch`: the same plus `--dms` (optional; not used by step 07)
-    - `07a_make_maps.py`, `07b_superfold.sbatch`, `07c_superfold_windows.py`: step 07, SuperFold
+    - `07a_make_maps.py`, `07b_superfold.sbatch`, `07c_superfold_windows.py`, `07d_cm_map.py`: step 07, SuperFold
     - `06_cluster_profiles.py`: step 06, clustering (whole RNA)
     - `06b_stall_windows.py`: step 06b, the xrRNA window at each stall site
     - `06c_shannon_entropy.py`: step 06c, Shannon entropy of the stall windows (RNAstructure)
@@ -793,6 +794,20 @@ sbatch --array=1-$(wc -l < $S07/rnas.txt)%30 scripts/07b_superfold.sbatch
 Logs: `logs/superfold_<job>_<task>.out/.err`. Each task deletes SuperFold's large intermediate
 folders and keeps `results/`.
 
+First run (Oct 12, job 863308): 98 of 186 tasks were marked FAILED. All crashed in SuperFold's last
+step (low-SHAPE/low-entropy regions, `cullTransitions`: `IndexError: list index out of range`),
+which happens when an RNA has no low-reactivity stretch by SuperFold's rule; with G/U blanked,
+SuperFold counts every G/U as high reactivity, so this is common. Entropy (`shannon_*.txt`), pair
+probabilities (`merged_*.dp`) and structure (`merged_*.ct`) are written before that step, so these
+RNAs are usable; only SuperFold's own region files and figures are missing, and 07c computes the
+regions itself. `07b_superfold.sbatch` now accepts this case (writes `results/superfold_status.txt`:
+`ok` or `regions_step_failed`) instead of failing. No rerun needed. Check and tidy the first run:
+```bash
+ls $S07/superfold/*/results/shannon_*.txt | wc -l     # 186
+ls $S07/superfold/*/results/merged_*.ct | wc -l       # 186
+rm -rf $S07/superfold/*/partition_* $S07/superfold/*/fold_*   # intermediates left by the crashed tasks
+```
+
 **07c. Stall windows vs background** (login node, after 07b):
 ```bash
 python3 scripts/07c_superfold_windows.py --s07 $S07 \
@@ -806,11 +821,118 @@ Low-reactivity/low-entropy ("lowSS") follows SuperFold: 51-nt median smoothing, 
 RNA's median, runs >= 40 nt. It is computed in 07c as well as read from SuperFold, because SuperFold
 treats missing (G/U) positions as high reactivity, which can break up its regions here.
 Outputs: `window_summary.tsv`, `window_vs_outside.tsv`, `cm_vs_none.tsv`, `per_nt.tsv`,
-`rna_summary.tsv`. (Tested on mock SuperFold output only; first real run pending.)
+`rna_summary.tsv`.
+
+**First results (Oct 12; 183 of 186 RNAs folded, 152 stall windows):**
+
+| Window vs rest of its RNA (all windows) | window | rest | p |
+|---|---|---|---|
+| mean A/C reactivity | 0.70 | 0.83 | 1e-10 |
+| median A/C reactivity (added Oct 12, run on the md2000 reactivities) | 0.30 | 0.53 | 2e-15 |
+| fraction of A/C below 0.3 (same) | 0.50 | 0.38 | 2e-13 |
+| mean Shannon entropy | 0.113 | 0.125 | 0.32 |
+| fraction in lowSS regions | 0 | 0.09 | 9e-5 (windows lower) |
+
+- Stall windows are less reactive than the rest of their RNAs (as in 06b), for CM hits and
+  no-hits alike.
+  The mean understates this because a few very reactive nucleotides pull it up; the median and the
+  fraction of low-reactivity A/C show the contrast better. Window averages also mix the xrRNA's
+  stems and loops; the position-level test against the CMs (07d) is the sharper one.
+
+What is measured, and where:
+- Reactivity: ShapeMapper `Norm_profile`, md2000 pooled profiles (260903 + 260930, standard mode),
+  **A and C only**, at positions with >= 2,000 reads in both DMS and control. G and U are left out
+  because their DMS signal is weak in this experiment (median DMS - control: A 3.0%, C 1.4%,
+  U 0.45%, G 0.26%; step 05 notes). These are the deepest profiles available.
+- Range: the whole RNA tile (179-1,838 nt, median 546). In practice data start around nt 5 and end
+  ~30 nt before the 3' end (median), and in a quarter of RNAs the first ~80 nt lack data.
+- Stall window: stall site to +80 nt (81 nt), about 20% of an RNA's length (median).
+- "Rest of the RNA": all positions outside every kept stall window of that RNA, so the window
+  itself and the RNA's other windows are excluded (same in 06b). Windows dropped for low coverage
+  stay in the rest.
+- But SuperFold's entropy is **not** lower in the windows, and CM-hit windows are not lower than
+  no-hit ones (0.134 vs 0.103, p 0.06). lowSS regions are rarer in windows than elsewhere.
+- So the data say "more protected", while the folds don't call the windows "better defined".
+  Likely reason: the xrRNA fold is pseudoknotted and depends on long-range/tertiary contacts that
+  partition/Fold cannot represent, so the predicted ensemble stays mixed even where the data show
+  protection. Next check: does SuperFold's MFE recover the CM consensus structure in CM-hit windows
+  (`superfold_agrees` in 07_figures), and the per-class figures.
+- `frac_sf_region` (SuperFold's own regions) is not used for conclusions: SuperFold's regions are
+  "expanded" to whole helices and cover ~80% of each RNA, and are missing where its last step crashed.
+- 3 RNAs have no SuperFold results (e.g. `NC_020902.1_10533-11197_3UTR`); see their logs.
+
+**07d. Stall windows on their covariance models** (login node, needs Infernal `cmsearch`):
+```bash
+python3 scripts/07d_cm_map.py --s07 $S07 \
+  --windows work/06_analysis/virome/260903-260930/md2000/stall_windows/windows.tsv \
+  --cm-dir /groups/as6282_gp/scratch_bkup/jgg2144/xrrna_seq/viromelib/work/06_infernal/cm
+```
+Each kept window with a CM class (stall -20 to +130 nt) is searched with its class's CM
+(`cmsearch --toponly`, best hit, E <= 1). The hit alignment puts the window's nucleotides on the CM's
+consensus positions, so reactivities can be compared across RNAs position by position, and gives
+the CM consensus structure on each RNA. CM files per class (change with `--cms`):
+Class1a `CL_Class_1a_xrRNA_final.cm`, Class1b `CL_Class_1b_xrRNA_final.cm`, Class2
+`CL_Class_2_xrRNA_final.cm`, cl3 `cl3_NAR_2025.align.mpkadded.edited.confident.dedup.IDcurated.SS_cons.cm`,
+cl4 `class4_cl4_v9_20260824.cm`. It also exports SuperFold's pairs (probability >= 0.1, MFE flag)
+for every RNA, so figures can be drawn locally.
+Outputs in `$S07/cm/`: `cm_hits.tsv`, `cm_positions.tsv`, `cm_consensus.tsv`, `cm_pairs.tsv`,
+`superfold_pairs.tsv`.
+Tested Oct 12 with the real CMs and md2000 reactivities (SuperFold output mocked): every window
+hit its class's CM (Class1a 17/17, Class1b 24/24, cl3 9/9, cl4 3/3); Class1a hits start 3-4 nt
+after the stall site. Reactivity at CM-paired vs CM-unpaired consensus positions (medians):
+Class1a 0.10 vs 0.59 (p 2e-30), Class1b 0.17 vs 0.43 (p 1e-17), cl3 0.15 vs 0.52 (p 4e-11),
+cl4 0.05 vs 0.27 (p 0.02, 3 windows). So the DMS data agree with each class's consensus
+structure. (This part uses only reactivities and CMs, not SuperFold.)
+
+**07 figures** (`workflows/07_figures.Rmd`, on your laptop; open in RStudio, Knit). Downloads the
+07c/07d tables (rsync, same SSH key as 06d) into
+`~/Desktop/viromelib/figures/viromelib_DMS/260903-260930/md2000/superfold/` and draws, as .svg and
+.pdf in its `figures/`:
+- `superfold_window_vs_outside`: each stall window vs the rest of its RNA (entropy, lowSS, reactivity)
+- `rna_<RNA>`: one RNA: SuperFold pairs as arcs above the axis (shade = probability), the CM
+  consensus structure on that RNA below, DMS reactivity bars, Shannon entropy. RNAs set by the
+  `rnas` param, default Tembusu virus `NC_015843.2` and Zika virus `NC_035889.1`. (Zika
+  `NC_012532.1` has no DMS profile: its stall sites are on genome-only accessions, which are not in
+  the tiled library.)
+- `rna_<RNA>_window<stall nt>`: zoom on each stall window: sequence colored by reactivity, with
+  SuperFold MFE and CM dot-brackets
+- `class_<class>_consensus`: all windows of a class on the CM consensus positions: median reactivity
+  per position, colored by CM pairing, with the consensus dot-bracket and sequence
+- `class_<class>_heatmap`: the same, one row per window
+Extra R package for the combined single-RNA panel: `install.packages("patchwork")` (without it the
+three panels are saved separately).
 
 Still to do: background 2, library RNAs that were not Xrn1 hits. They have no profiles yet (step 05
 kept only reads on passing features), so this needs a ShapeMapper run on non-passing features from
 the same triage reads. Figures for step 07 will go into the R Markdown.
+
+## References
+
+Tools and methods used in this pipeline, by step. Check versions against `conda list` in each env
+before citing (`viromelib`, `rnastruct`, `superfold`); citations to be verified against the
+journals before use in a manuscript.
+
+| Step | Tool / method | Citation |
+|---|---|---|
+| 04 | cutadapt (adapter trimming) | Martin M (2011) Cutadapt removes adapter sequences from high-throughput sequencing reads. *EMBnet.journal* 17:10-12. |
+| 04 | FastQC | Andrews S (2010) FastQC: a quality control tool for high throughput sequence data. Babraham Bioinformatics (software). |
+| 04 | MultiQC | Ewels P, Magnusson M, Lundin S, Käller M (2016) MultiQC. *Bioinformatics* 32:3047-3048. |
+| 05 | Bowtie 2 (triage alignment) | Langmead B, Salzberg SL (2012) Fast gapped-read alignment with Bowtie 2. *Nat Methods* 9:357-359. |
+| 05 | SAMtools | Danecek P et al. (2021) Twelve years of SAMtools and BCFtools. *GigaScience* 10:giab008. |
+| 05 | SeqKit (read recruitment) | Shen W, Le S, Li Y, Hu F (2016) SeqKit. *PLoS One* 11:e0163962. |
+| 05 | ShapeMapper 2 | Busan S, Weeks KM (2018) Accurate detection of chemical modifications in RNA by mutational profiling (MaP) with ShapeMapper 2. *RNA* 24:143-148. |
+| 05 | DMS-MaP | Zubradt M et al. (2017) DMS-MaPseq for genome-wide or targeted RNA structure probing in vivo. *Nat Methods* 14:75-82. |
+| 06b, 07d | Infernal (CM classes of the stall sites; `cmsearch` alignment of windows to the CMs) | Nawrocki EP, Eddy SR (2013) Infernal 1.1: 100-fold faster RNA homology searches. *Bioinformatics* 29:2933-2935. |
+| 06, 06b | Ward clustering | Ward JH (1963) Hierarchical grouping to optimize an objective function. *J Am Stat Assoc* 58:236-244. |
+| 06, 06b | Silhouette (choice of k) | Rousseeuw PJ (1987) Silhouettes. *J Comput Appl Math* 20:53-65. |
+| 06b, 07c | Benjamini-Hochberg q-values | Benjamini Y, Hochberg Y (1995) Controlling the false discovery rate. *J R Stat Soc B* 57:289-300. |
+| 06-07 | SciPy (clustering, statistics) | Virtanen P et al. (2020) SciPy 1.0. *Nat Methods* 17:261-272. |
+| 06c, 07 | RNAstructure (`partition`, `Fold`, `ProbabilityPlot`) | Reuter JS, Mathews DH (2010) RNAstructure: software for RNA secondary structure prediction and analysis. *BMC Bioinformatics* 11:129. |
+| 06c, 07 | SHAPE pseudo-free-energy restraints (slope 1.8, intercept -0.6) | Deigan KE, Li TW, Mathews DH, Weeks KM (2009) Accurate SHAPE-directed RNA structure determination. *PNAS* 106:97-102. |
+| 06c, 07 | DMS restraints in RNAstructure (`-dms`; considered, not used) | Cordero P, Kladwang W, VanLang CC, Das R (2012) Quantitative DMS mapping for automated RNA secondary structure inference. *Biochemistry* 51:7037-7039. |
+| 06c, 07 | Shannon entropy; low SHAPE/low entropy regions | Siegfried NA, Busan S, Rice GM, Nelson JAE, Weeks KM (2014) RNA motif discovery by SHAPE and mutational profiling (SHAPE-MaP). *Nat Methods* 11:959-965. |
+| 07 | SuperFold | Smola MJ, Rice GM, Busan S, Siegfried NA, Weeks KM (2015) Selective 2'-hydroxyl acylation analyzed by primer extension and mutational profiling (SHAPE-MaP) for direct, versatile and accurate RNA structure analysis. *Nat Protoc* 10:1643-1669. Code: github.com/Weeks-UNC/Superfold |
+| 06d | R; ggplot2; svglite; R Markdown | R Core Team, *R: A language and environment for statistical computing*; Wickham H (2016) *ggplot2: Elegant Graphics for Data Analysis*, Springer; svglite and rmarkdown R packages (CRAN). In R, `citation("ggplot2")` etc. prints the exact citation for the installed version. |
 
 ---
 
@@ -888,3 +1010,7 @@ Things learned on the 260903 run:
   `-dmsnt` ("Flag -dmsnt does not exist", exit code 0), `Fold` accepts it.
 - **Oct 12: SuperFold set up (step 07)**, run in its default mode on the existing md2000 profiles
   (A/C only), using the `rnastruct` env. No `--dms` ShapeMapper rerun and no new RNAstructure needed.
+- **Oct 12: step 07 first run.** SuperFold job 863308: 98 of 186 tasks crashed in SuperFold's
+  region step, after the needed outputs were written (see 07b); 07b now treats that as usable.
+  Added 07d (stall windows on their CMs) and `workflows/07_figures.Rmd` (single-RNA and per-class
+  structure figures).

@@ -15,7 +15,8 @@ Main comparison: each stall window vs the rest of the same RNA (paired Wilcoxon)
     mean_entropy     window mean Shannon entropy (lower = better-defined structure)
     frac_lowSS       fraction of the window in low-reactivity/low-entropy regions (own call)
     frac_sf_region   fraction in SuperFold's (expanded) regions
-    mean_reactivity  mean A/C reactivity
+    mean_reactivity  mean A/C reactivity (pulled up by a few very reactive nts)
+    median_reactivity, frac_low_reactivity (A/C below 0.3): less sensitive to outliers
 All windows count as Xrn1 hits; CM hit vs none is reported as a secondary split.
 (Background 2, library RNAs that were not Xrn1 hits, needs profiles for those RNAs; not yet.)
 
@@ -34,6 +35,8 @@ import re
 import sys
 
 import numpy as np
+import warnings
+warnings.filterwarnings("ignore", message="Mean of empty slice")     # windows without A/C data
 import pandas as pd
 from scipy.stats import mannwhitneyu, wilcoxon
 
@@ -77,19 +80,23 @@ def load_rna(rna, s07):
     d["entropy_smooth"] = d.entropy.rolling(SMOOTH, center=True, min_periods=5).median()
     low = ((d.react_smooth < d.reactivity.median()) & (d.entropy_smooth < d.entropy.median())).values
     d["lowSS"] = runs_at_least(low, MIN_RUN)
-    d["in_sf_region"] = False
-    for f in glob.glob(os.path.join(res, "regions", "region_*.ct")):
+    # SuperFold's region step finished only if it wrote region files (see 07b; its crash happens
+    # exactly when an RNA has no region, and the shannonShape pdf can exist even after a crash)
+    sf_regions_ok = bool(glob.glob(os.path.join(res, "regions", "region_*.ct")))
+    d["in_sf_region"] = 0.0 if sf_regions_ok else np.nan     # 1 = inside a SuperFold region
+    for f in (glob.glob(os.path.join(res, "regions", "region_*.ct")) if sf_regions_ok else []):
         mm = re.search(r"_(\d+)_(\d+)\.ct$", f)
         if mm:
             i, j = int(mm.group(1)), int(mm.group(2))
-            d.loc[(d.nt >= i) & (d.nt <= j), "in_sf_region"] = True
+            d.loc[(d.nt >= i) & (d.nt <= j), "in_sf_region"] = 1.0
     d.insert(0, "rna", rna)
     return d
 
 
 def summarize(x):
     return dict(mean_entropy=x.entropy.mean(), frac_lowSS=x.lowSS.mean(),
-                frac_sf_region=x.in_sf_region.mean(), mean_reactivity=x.reactivity.mean(),
+                frac_sf_region=x.in_sf_region.astype(float).mean(), mean_reactivity=x.reactivity.mean(),
+                median_reactivity=x.reactivity.median(), frac_low_reactivity=(x.reactivity.dropna() < 0.3).mean(),
                 n_nt=len(x), n_react=int(x.reactivity.notna().sum()))
 
 
@@ -117,7 +124,8 @@ def main():
             nt0 = int(w.stall_position) + 1                     # stall_position is 0-based
             d.loc[(d.nt >= nt0 - args.upstream) & (d.nt <= nt0 + args.downstream), "in_window"] = True
         per_nt.append(d)
-        rsum.append(dict(rna=rna, folded=True, length=len(d), n_windows=int((W.rna == rna).sum()),
+        rsum.append(dict(rna=rna, folded=True, sf_regions_ok=bool(d.in_sf_region.notna().all()),
+                         length=len(d), n_windows=int((W.rna == rna).sum()),
                          median_entropy=d.entropy.median(), frac_lowSS=d.lowSS.mean(),
                          frac_sf_region=d.in_sf_region.mean()))
     if not per_nt:
@@ -142,7 +150,8 @@ def main():
         rows.append(r)
     S = pd.DataFrame(rows)
 
-    feats = ["mean_entropy", "frac_lowSS", "frac_sf_region", "mean_reactivity"]
+    feats = ["mean_entropy", "frac_lowSS", "frac_sf_region", "mean_reactivity", "median_reactivity",
+             "frac_low_reactivity"]
     tests = []
     for subset, sel in (("all", S.index == S.index), ("CM hit", S.cm_class != "none"),
                         ("no CM hit", S.cm_class == "none")):
@@ -165,11 +174,12 @@ def main():
                        median_no_hit=b.median(), mannwhitney_p=p))
     C = pd.DataFrame(cm)
 
+    R = pd.DataFrame(rsum)
     S.to_csv(os.path.join(args.out, "window_summary.tsv"), sep="\t", index=False)
     T.to_csv(os.path.join(args.out, "window_vs_outside.tsv"), sep="\t", index=False)
     C.to_csv(os.path.join(args.out, "cm_vs_none.tsv"), sep="\t", index=False)
     P.to_csv(os.path.join(args.out, "per_nt.tsv"), sep="\t", index=False)
-    pd.DataFrame(rsum).to_csv(os.path.join(args.out, "rna_summary.tsv"), sep="\t", index=False)
+    R.to_csv(os.path.join(args.out, "rna_summary.tsv"), sep="\t", index=False)
     with open(os.path.join(args.out, "run_info.txt"), "w") as fh:
         for k, v in vars(args).items():
             fh.write(f"{k}\t{v}\n")
@@ -177,7 +187,9 @@ def main():
 
     print(f"{len(folded)} of {len(rnas)} RNAs folded"
           + (f" ({len(missing)} without results, e.g. {missing[0]})" if missing else ""))
-    print(f"{len(S)} stall windows in folded RNAs\n")
+    print(f"{len(S)} stall windows in folded RNAs; SuperFold regions available for "
+          f"{int((R['sf_regions_ok'] == True).sum()) if 'sf_regions_ok' in R else 0} RNAs "
+          f"(frac_sf_region uses only those; frac_lowSS uses all)\n")
     with pd.option_context("display.width", 200, "display.float_format", "{:.3g}".format):
         print("Stall window vs rest of the same RNA (paired):")
         print(T.to_string(index=False))

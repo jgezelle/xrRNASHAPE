@@ -39,8 +39,19 @@ cd "$RUN"           # SuperFold writes partition_*/, fold_*/ and results/ in the
 echo "$(date)  $RNA  ($(wc -l < "$RNA.map") nt)"
 
 # default (SHAPE-style) restraints: A/C DMS reactivities, G/U = -999 (see step 07 in viromelib_DMS.md)
+# SuperFold's last step (low-SHAPE/low-entropy regions + figures) can crash with
+# "IndexError: list index out of range" in cullTransitions when an RNA has no low-SHAPE stretch
+# (common with G/U masked). Entropy, pair probabilities and structure are written before that, so
+# the run counts as usable if those three files exist; 07c computes the regions itself.
+set +e
 python "$SF_DIR/Superfold.py" "$RNA.map" --np "$SLURM_CPUS_PER_TASK" --noPVclient
-
-ls results/shannon_*.txt >/dev/null || { echo "no shannon file for $RNA" >&2; exit 1; }
+SF_EXIT=$?
+set -e
+for f in shannon merged; do
+  ls results/${f}_*.* >/dev/null 2>&1 || { echo "SuperFold failed for $RNA (no ${f} output; exit $SF_EXIT)" >&2; exit 1; }
+done
+ls results/merged_*.dp results/merged_*.ct >/dev/null || { echo "no merged .dp/.ct for $RNA" >&2; exit 1; }
+if [[ $SF_EXIT -eq 0 ]]; then STATUS=ok; else STATUS=regions_step_failed; fi
+echo -e "status\t$STATUS\nsuperfold_exit\t$SF_EXIT" > results/superfold_status.txt
 rm -rf partition_* fold_*      # large intermediates; results/ keeps everything needed
-echo "$(date)  done $RNA"
+echo "$(date)  done $RNA ($STATUS)"
