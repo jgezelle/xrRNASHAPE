@@ -15,7 +15,7 @@ The work is split across two repos:
     - `dms_virome_260930.sbatch`: step 05, 260930 only
     - `dms_virome_260930_dmsmode.sbatch`: step 05 with `--dms`
     - `dms_virome_pooled.sbatch`: step 05b, 260903 + 260930
-    - `dms_virome_pooled_md2000.sbatch`: step 05b with `--min-depth 2000` (working cutoff)
+    - `dms_virome_pooled_md2000.sbatch`: step 05b with `--min-depth 2000` (working cutoff; "md" = minimum depth, see 05b)
     - `06_cluster_profiles.py`: step 06, clustering (whole RNA)
     - `06b_stall_windows.py`: step 06b, the xrRNA window at each stall site
     - `06c_shannon_entropy.py`: step 06c, Shannon entropy of the stall windows (RNAstructure)
@@ -288,10 +288,34 @@ Coverage, pooled vs 260930 alone (`coverage_930_vs_pooled.png`). RNAs with >=50%
 both conditions: 79 vs 49 at 5,000; 134 vs 102 at 2,000; 157 vs 139 at 1,000. Median depth per RNA
 went up about 1.7x on both sides.
 
-**Working depth cutoff: 2,000** (chosen Oct 9). ShapeMapper only normalizes positions above its
-`--min-depth` (default 5,000), so the pooled run is repeated with `--min-depth 2000`:
-`scripts/dms_virome_pooled_md2000.sbatch` -> `work/04_shapemapper/virome/260903-260930/virome_Xrn1passing_260903-260930_md2000`.
-Working set for 06: RNAs with >=50% of nts at depth >=2,000 in both conditions (134 of 186).
+**Working depth cutoff: 2,000 reads ("md2000"), chosen Oct 9.**
+
+`md` stands for **minimum depth**, ShapeMapper's `--min-depth`. ShapeMapper only gives a reactivity
+to positions with at least that many reads, in both DMS and control. The rest get no value
+(`nan`). The default is 5,000. Any file or folder with `md2000` in its name was made from profiles
+run with `--min-depth 2000`.
+
+Why 2,000:
+- **5,000 (default) leaves too few RNAs.** Even after pooling, only 79 of 186 RNAs have >=50% of
+  nts at that depth in both conditions. The control libraries are the limiting side.
+- **2,000 keeps 134 RNAs** (+55) and is still precise enough. Counting statistics give a standard
+  error of about 0.4 percentage points on the DMS - control difference at 2,000 reads. That's small
+  next to the median DMS signal (A 3.0%, C 1.4%; step 05 notes): about 4x the error for C, the
+  weaker base. At 5,000 it would be about 6x.
+  (Binomial error with the same depth in both conditions, a control rate of 0.7% and a DMS rate
+  of control + signal. This is a check added Oct 12; the decision itself was made on the coverage
+  counts.)
+- **1,000 adds little.** Only 23 more RNAs (157), and the error grows to about 0.5 points (C signal
+  about 2.7x the error), so the weakest positions get noisy.
+
+The same 2,000-read cutoff is used throughout step 06:
+- whole-RNA working set: >=50% of nts at >=2,000 reads (06)
+- stall windows kept: >=70% of the window at >=2,000 reads (06b)
+- RNAstructure restraints: A/C at >=2,000 reads only (06c)
+
+Script: `scripts/dms_virome_pooled_md2000.sbatch`, the same as `dms_virome_pooled.sbatch` plus
+`--min-depth 2000`. Output: `work/04_shapemapper/virome/260903-260930/virome_Xrn1passing_260903-260930_md2000`.
+Working set for 06: 134 of 186 RNAs.
 ```bash
 cd /groups/as6282_gp/scratch_bkup/jgg2144/xrRNASHAPE/DMS
 sbatch scripts/dms_virome_pooled_md2000.sbatch
@@ -324,7 +348,7 @@ Rscript 06d_plots.R ~/Desktop/viromelib/figures/viromelib_DMS/260903-260930/md20
 ```
 
 **Where the results go.** Step 06 has its own folder, mirroring step 04 (input dates, then the
-ShapeMapper depth cutoff):
+ShapeMapper minimum depth, `md2000` = `--min-depth 2000`, see 05b):
 
 ```
 DMS/work/
