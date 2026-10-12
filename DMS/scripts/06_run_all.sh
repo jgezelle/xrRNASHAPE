@@ -48,5 +48,5 @@ echo "Results: $VIS/{clusters,stall_windows,$ENT}"
 echo "Check:   squeue -u \$USER   (06c done when job $JID is gone; log dms_entropy_${JID}.out)"
 echo
 echo "Figures (on your laptop, once 06c has finished):"
-echo "  bash 06d_fetch_inputs.sh <user@cluster-login-host> ~/Desktop/viromelib/figures/viromelib_DMS/260903-260930/md2000"
+echo "  bash 06d_fetch_inputs.sh"
 echo "  Rscript 06d_plots.R ~/Desktop/viromelib/figures/viromelib_DMS/260903-260930/md2000"

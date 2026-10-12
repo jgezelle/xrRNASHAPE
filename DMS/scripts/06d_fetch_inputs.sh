@@ -3,8 +3,10 @@
 # cluster, keeping the folder layout, so the figures can be drawn locally.
 #
 # Usage:
-#   bash 06d_fetch_inputs.sh <user@cluster-login-host> [local folder]
-#   e.g. bash 06d_fetch_inputs.sh jgg2144@<cluster-login-host> ~/Desktop/viromelib/figures/viromelib_DMS/260903-260930/md2000
+#   bash 06d_fetch_inputs.sh                       # defaults below
+#   bash 06d_fetch_inputs.sh [user@cluster-host] [local folder]
+# Defaults: cluster jgg2144@hpc.c2b2.columbia.edu (the address you ssh to from your Mac),
+#           local folder ~/Desktop/viromelib/figures/viromelib_DMS/260903-260930/md2000
 #
 # Downloads (~300 KB in total):
 #   clusters/       pca_scores.tsv pca_loadings.tsv pca_variance.tsv features_zscored.tsv
@@ -15,7 +17,7 @@
 # Not downloaded: work/ (RNAstructure files), entropy_per_nt.tsv, and other large tables.
 set -euo pipefail
 
-HOST=${1:?usage: bash 06d_fetch_inputs.sh <user@cluster-login-host> [local folder]}
+HOST=${1:-jgg2144@hpc.c2b2.columbia.edu}
 VIS=/groups/as6282_gp/scratch_bkup/jgg2144/xrRNASHAPE/DMS/work/06_analysis/virome/260903-260930/md2000
 LOCAL=${2:-$HOME/Desktop/viromelib/figures/viromelib_DMS/260903-260930/md2000}
 mkdir -p "$LOCAL"

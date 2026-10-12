@@ -343,7 +343,7 @@ name in `06c_shannon_entropy.sbatch`.
 **Then on your laptop**, once 06c has finished (see 06d):
 
 ```bash
-bash 06d_fetch_inputs.sh <user@cluster-login-host> ~/Desktop/viromelib/figures/viromelib_DMS/260903-260930/md2000
+bash 06d_fetch_inputs.sh
 Rscript 06d_plots.R ~/Desktop/viromelib/figures/viromelib_DMS/260903-260930/md2000
 ```
 
@@ -628,11 +628,34 @@ entropy-reactivity correlation), `entropy_per_nt.tsv`, `entropy_cm_vs_none.tsv`,
 (inputs, pair probabilities, RNAstructure log), `run_info.txt`. Figures (06d):
 `entropy/figures/entropy_by_cm`, `entropy_vs_reactivity`.
 
-What to look for:
-- CM-hit windows with lower entropy than no-hit windows, more clearly in the DMS fold.
-- DMS restraints lowering entropy overall: the data narrows the ensemble.
-- Within windows, positive entropy-reactivity correlation (protected = confidently paired).
-- No-hit windows with low reactivity and low entropy: candidate new xrRNA structures.
+How to read entropy: it is low whenever a position's state is certain, whether that is paired
+**or** unpaired. It is high when the ensemble is split between alternatives. So low entropy means
+"well-defined", not "structured".
+
+**Results (Oct 12, job 861555, all 153 windows, ~8 min).** This RNAstructure's `partition` has no
+`-dms`, so the run used SHAPE-style restraints (`-sh`) on the A/C DMS reactivities.
+
+| Fold | CM hit (n=54) median | No hit (n=99) median | Mann-Whitney p |
+|---|---|---|---|
+| sequence only | 0.184 | 0.130 | 0.002 |
+| with DMS | 0.120 | 0.093 | 0.03 |
+
+- **CM-hit windows have higher entropy than no-hit windows.** That's the opposite of the
+  starting expectation. The DMS data narrows the gap (p 0.002 -> 0.03) but doesn't reverse it.
+- **DMS restraints lower entropy** (median -0.035, lower in 73% of windows). The data narrows the
+  ensemble, as expected.
+- **Within windows, more reactive positions have lower entropy** (median Spearman rho -0.19).
+  Reactive positions get pushed to confidently unpaired, while protected positions stay split
+  between possible partners. The starting expectation of a positive correlation was wrong for the
+  reason above.
+
+Possible reasons CM hits score higher (not yet tested):
+1. `partition` cannot model pseudoknots. The xrRNA fold depends on one, so its ensemble may
+   spread over partial folds.
+2. No-hit windows may be low-entropy because they are less structured (confidently unpaired), not
+   because they are better folded. The fraction of each window predicted paired would separate
+   these two cases, and it can be computed from the existing `work/<window>/` pair probabilities
+   without refolding.
 
 Note: entropy uses the pairs `ProbabilityPlot -t` writes out. If it leaves out very low-probability
 pairs, entropy is slightly underestimated, but equally for all windows.
@@ -656,8 +679,15 @@ install.packages(c("ggplot2", "svglite"))
 **1. Download the inputs** (after 06c has finished; needs `rsync`, standard on macOS/Linux):
 
 ```bash
-bash 06d_fetch_inputs.sh <user@cluster-login-host> ~/Desktop/viromelib/figures/viromelib_DMS/260903-260930/md2000
+bash 06d_fetch_inputs.sh
 ```
+
+With no arguments it downloads from `jgg2144@hpc.c2b2.columbia.edu` (the address you `ssh` to from
+your Mac) into `~/Desktop/viromelib/figures/viromelib_DMS/260903-260930/md2000`. Give a different
+address or folder as the first and second arguments. It asks for your cluster password (or uses your
+SSH key) like a normal `ssh` login.
+Instead of the script, you can also download the files by hand (e.g. Cyberduck, FileZilla), as long
+as they end up in the same subfolders.
 
 It downloads only these tables (~300 KB in total), keeping the folder layout:
 
@@ -690,6 +720,38 @@ and names any missing input file.
 
 Colors are fixed per CM class and per cluster (defined at the top of `06d_plots.R`), so the same
 class has the same color in every figure.
+
+## 07. SuperFold (in progress)
+
+Why: 06c folds only the stall window ±20 nt, cannot model pseudoknots, and scores entropy alone.
+SuperFold (Weeks lab; Smola et al. 2015, Nat Protoc) is the standard SHAPE-MaP approach. It folds
+the whole RNA with the reactivity data (RNAstructure `partition`/`Fold`, with ShapeKnots for
+pseudoknots), computes per-nt Shannon entropy, and reports low-reactivity/low-entropy regions.
+Each library RNA is a short tile (~300-550 nt), so each is folded whole. SuperFold is configured
+here as its own conda env, separate from RNAvigate.
+
+**1. One-time setup** (login node). SuperFold needs Python 2.7 and matplotlib, and the RNAstructure
+programs on `PATH`; it reuses the `rnastruct` env's programs and data tables.
+
+```bash
+cd /groups/as6282_gp/scratch_bkup/jgg2144
+git clone https://github.com/Weeks-UNC/Superfold.git
+source /apps/ohpc/pub/apps/conda/3/etc/profile.d/conda.sh
+conda create -n superfold -c conda-forge python=2.7 numpy matplotlib
+RS=$(conda env list | awk '$1=="rnastruct"{print $NF}')
+ls $RS/bin | grep -i -E '^(partition|fold|shapeknots|probabilityplot)$'   # which RNAstructure programs exist
+conda activate superfold
+export PATH=$RS/bin:$PATH DATAPATH=$RS/share/rnastructure/data_tables
+python Superfold/SuperFold.py --help > Superfold_help.txt 2>&1; cat Superfold_help.txt
+```
+
+**2. Inputs, run, and window summary:** scripts to follow once the setup output is checked
+(SuperFold's options for DMS restraints and window sizes are read from its `--help`). Plan:
+- one `.map` per RNA from the md2000 profiles, A/C reactivities only at >=2,000 reads, G/U and
+  low-depth positions set to -999 (same restraints as 06c)
+- SuperFold on each RNA as an sbatch job
+- per stall window: mean entropy, mean reactivity, and overlap with SuperFold's
+  low-reactivity/low-entropy regions, by CM class
 
 ---
 
@@ -755,5 +817,5 @@ Things learned on the 260903 run:
   `~/Desktop/viromelib/figures/viromelib_DMS/260903-260930/md2000/`.
 - **Oct 12: runs.** 06 + 06b with `06_run_all.sh test`: same results as before (134 RNAs in the
   working set, 153 of 228 stall windows kept). 06c test job 860383 OK (see 06c). 06c full run:
-  `sbatch scripts/06c_shannon_entropy.sbatch` (job ID: ______).
+  `sbatch scripts/06c_shannon_entropy.sbatch` (job 861555, ~8 min, all 153 windows; results in 06c).
 
