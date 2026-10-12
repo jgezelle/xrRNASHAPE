@@ -11,7 +11,11 @@ The work is split across two repos:
   - `workflows/viromelib_DMS.md`: a short pointer to this doc
 - **DMS** (`xrRNASHAPE/DMS`) runs step 04 onward: trim, triage, ShapeMapper and analysis.
   - `workflows/viromelib_DMS.md`: this doc
-  - `scripts/`: `dms_virome_260930.sbatch`, `dms_virome_pooled*.sbatch`
+  - `scripts/`:
+    - `dms_virome_260930.sbatch`: step 05, 260930 only
+    - `dms_virome_260930_dmsmode.sbatch`: step 05 with `--dms`
+    - `dms_virome_pooled.sbatch`: step 05b, 260903 + 260930
+    - `dms_virome_pooled_md2000.sbatch`: step 05b with `--min-depth 2000` (working cutoff)
   - `work/01_raw` (links made by step 03) through `work/04_shapemapper`
 
 Step 03 is the handoff between them: it links the DMS samples into `DMS/work/01_raw`.
@@ -282,6 +286,11 @@ went up about 1.7x on both sides.
 `--min-depth` (default 5,000), so the pooled run is repeated with `--min-depth 2000`:
 `scripts/dms_virome_pooled_md2000.sbatch` -> `work/04_shapemapper/virome/260903-260930/virome_Xrn1passing_260903-260930_md2000`.
 Working set for 06: RNAs with >=50% of nts at depth >=2,000 in both conditions (134 of 186).
+```bash
+cd /groups/as6282_gp/scratch_bkup/jgg2144/xrRNASHAPE/DMS
+sbatch scripts/dms_virome_pooled_md2000.sbatch
+tail -f dms_virome_pooled_md2000_<jobid>.out
+```
 
 ## 06. Analysis of the profiles (not started)
 
