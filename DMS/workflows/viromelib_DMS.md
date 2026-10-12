@@ -17,7 +17,8 @@ The work is split across two repos:
     - `dms_virome_260930_dmsmode.sbatch`: step 05 with `--dms`
     - `dms_virome_pooled.sbatch`: step 05b, 260903 + 260930
     - `dms_virome_pooled_md2000.sbatch`: step 05b with `--min-depth 2000` (working cutoff; "md" = minimum depth, see 05b)
-    - `dms_virome_pooled_md2000_dmsmode.sbatch`: the same plus `--dms`, input for SuperFold `--DMS` (step 07)
+    - `dms_virome_pooled_md2000_dmsmode.sbatch`: the same plus `--dms` (optional; not used by step 07)
+    - `07a_make_maps.py`, `07b_superfold.sbatch`, `07c_superfold_windows.py`: step 07, SuperFold
     - `06_cluster_profiles.py`: step 06, clustering (whole RNA)
     - `06b_stall_windows.py`: step 06b, the xrRNA window at each stall site
     - `06c_shannon_entropy.py`: step 06c, Shannon entropy of the stall windows (RNAstructure)
@@ -735,95 +736,81 @@ Figures:
 Colors are fixed per CM class and per cluster (defined in the setup chunk of `06d_figures.Rmd`), so the same
 class has the same color in every figure.
 
-## 07. SuperFold (in progress)
+## 07. SuperFold: whole-RNA folds, stall windows vs background
 
-Why: 06c folds only the stall window ±20 nt, cannot model pseudoknots, and scores entropy alone.
-SuperFold (Weeks lab; Smola et al. 2015, Nat Protoc) is the standard SHAPE-MaP approach. It folds
-the whole RNA with the reactivity data (RNAstructure `partition`/`Fold`), computes per-nt Shannon entropy, and reports low-reactivity/low-entropy regions.
-Each library RNA is a short tile (~300-550 nt), so each is folded whole. SuperFold is configured
-here as its own conda env, separate from RNAvigate. Note: SuperFold itself does not predict
-pseudoknots (see below).
+Why: 06c folds only the stall window ±20 nt and scores entropy alone. SuperFold (Weeks lab; Smola
+et al. 2015, Nat Protoc) is the standard SHAPE-MaP approach: it folds the whole RNA with the
+reactivity data (RNAstructure `partition` and `Fold`), computes per-nt Shannon entropy, and reports
+low-reactivity/low-entropy regions. Each library RNA is a tile of 179-1,838 nt; tiles under ~1,400
+nt are folded as one window, longer ones in SuperFold's overlapping windows.
 
-**1. One-time setup** (login node). SuperFold needs Python 2.7 and matplotlib, and the RNAstructure
-programs on `PATH` plus `DATAPATH`.
+**How the DMS data go in (decided Oct 12).** SuperFold's default mode, with the existing md2000
+profiles: A/C reactivities as SHAPE-style pseudo-energy restraints (slope 1.8, intercept -0.6),
+G/U and positions under 2,000 reads set to -999. Same restraints as 06c, so the two are comparable.
+- SuperFold's `--DMS` option was not used. It only works with RNAstructure's `-dmsnt`, which in
+  the `rnastruct` env (RNAstructure 6.5) `Fold` accepts but `partition`, the step that gives the
+  entropy, rejects ("Flag -dmsnt does not exist"). So no ShapeMapper `--dms` rerun is needed.
+- SuperFold does not predict pseudoknots itself (no ShapeKnots call); it only adds pairs given with
+  `--pkRegion`. A ShapeKnots run on the stall windows could follow if needed.
 
+Folders and software:
+- SuperFold: `/groups/as6282_gp/scratch_bkup/jgg2144/Superfold` (git clone, outside the DMS repo;
+  script `Superfold.py`), conda env `superfold` (Python 2.7, numpy, matplotlib)
+- RNAstructure: conda env `rnastruct` (6.5). Not `~/tools/RNAstructure` (5.8.1, too old)
+- Results: `work/07_superfold/virome/260903-260930/md2000/`
+  - `maps/`, `rnas.txt`, `maps_summary.tsv` (07a)
+  - `superfold/<rna>/results/` (07b): `shannon_*.txt` (per-nt entropy), `merged_*.dp` (pair
+    probabilities), `merged_*.ct` (structure), `shannonShape_*.pdf`, `arcPlot_*.pdf`, `regions/`
+  - `windows/` (07c)
+
+**07 setup (one time, done Oct 12):**
 ```bash
 cd /groups/as6282_gp/scratch_bkup/jgg2144
 git clone https://github.com/Weeks-UNC/Superfold.git
 source /apps/ohpc/pub/apps/conda/3/etc/profile.d/conda.sh
 conda create -n superfold -c conda-forge python=2.7 numpy matplotlib
-RS=$(conda env list | awk '$1=="rnastruct"{print $NF}')
-ls $RS/bin | grep -i -E '^(partition|fold|shapeknots|probabilityplot)$'   # which RNAstructure programs exist
-conda activate superfold
-export PATH=$RS/bin:$PATH DATAPATH=$RS/share/rnastructure/data_tables
-ls Superfold                                     # the script name (case matters)
-python Superfold/Superfold.py --help > Superfold_help.txt 2>&1; cat Superfold_help.txt
 ```
 
-**Setup result (Oct 12).** The `superfold` env works. SuperFold is at
-`/groups/as6282_gp/scratch_bkup/jgg2144/Superfold` (outside the DMS repo); the script is
-`Superfold/Superfold.py`. Notes from `--help` and its source:
-- `--DMS` is for profiles from ShapeMapper **with `--dms`**. It passes `-dmsnt` to RNAstructure
-  `partition`/`Fold` (nucleotide-specific DMS restraints, all four bases). Without `--DMS` it uses
-  SHAPE restraints (`-sh`, slope 1.8, intercept -0.6).
-- RNAstructure to use: the `rnastruct` conda env, **version 6.5** (June 2024). Its `Fold` has `-dms`
-  and `-dmsnt`; its `partition -h` lists no DMS option, so whether `partition` accepts `-dmsnt` is
-  tested before running SuperFold `--DMS` (test below). The build in `~/tools/RNAstructure` is **5.8.1** (2016), too old (no DMS options), and
-  should not be used.
-- RNAstructure is found via `PATH` and `DATAPATH` (`Fold`, `partition`, `ProbabilityPlot`).
-- SuperFold does **not** predict pseudoknots itself (no ShapeKnots call); it only adds pairs given in
-  `--pkRegion`. Pseudoknots would be a separate ShapeKnots run.
-- RNAs shorter than ~1,400 nt are folded as one window, so each library tile is folded whole.
-- Use `--noPVclient` on the cluster (otherwise it tries to draw structures through a web service).
-- Outputs, in `results/`: `shannon_<name>.txt` (per-nt entropy), `merged_<name>.dp` (pair
-  probabilities), `merged_<name>.ct` (structure), `shannonShape_<name>.pdf`, `arcPlot_<name>.pdf`,
-  and the low-SHAPE/low-entropy regions (51-nt median windows, both below their medians, >=40 nt)
-  in the log and `regions/`.
-
-**Profiles for SuperFold (decided Oct 12):** SuperFold `--DMS` expects ShapeMapper `--dms`
-normalization (A/C and G/U normalized separately), and the md2000 profiles were run without it. So
-the pooled md2000 run is repeated with `--dms`, reusing the triage outputs:
-
+**07a. Make the .map files** (login node, seconds):
 ```bash
 cd /groups/as6282_gp/scratch_bkup/jgg2144/xrRNASHAPE/DMS
-sbatch scripts/dms_virome_pooled_md2000_dmsmode.sbatch
+conda activate viromelib
+S07=work/07_superfold/virome/260903-260930/md2000
+python3 scripts/07a_make_maps.py \
+  --profiles work/04_shapemapper/virome/260903-260930/virome_Xrn1passing_260903-260930_md2000 \
+  --out $S07
 ```
-Output: `work/04_shapemapper/virome/260903-260930/virome_Xrn1passing_260903-260930_md2000_dmsmode`.
+One `.map` per RNA (nucleotide, reactivity, error, base; -999 = no data). Tested on the md2000
+profiles: 186 files, median 70% of A/C restrained.
 
-**Check before relying on `--DMS`:** does RNAstructure 6.5 `partition` accept `-dmsnt`? (SuperFold
-passes it to both `partition` and `Fold`.) Quick test on a toy RNA:
+**07b. SuperFold** (sbatch array, one task per RNA, 30 at a time). Test on 2 RNAs first:
 ```bash
-source /apps/ohpc/pub/apps/conda/3/etc/profile.d/conda.sh; conda activate superfold
-RS=$(conda env list | awk '$1=="rnastruct"{print $NF}')
-export PATH=$RS/bin:$PATH DATAPATH=$RS/share/rnastructure/data_tables
-cd $(mktemp -d)
-printf ';\ntest\nGGGGAAACCCCAAAAGGGGAAACCCC1\n' > t.seq
-printf '5 1.5\n6 1.2\n7 0.9\n' > t.shape
-partition t.seq t.pfs -dmsnt t.shape && echo PARTITION_DMSNT_OK
-Fold t.seq t.ct -dmsnt t.shape && echo FOLD_DMSNT_OK
+mkdir -p logs
+sbatch --array=1-2 scripts/07b_superfold.sbatch
+ls $S07/superfold/*/results/                       # shannon_*.txt etc.
+sbatch --array=1-$(wc -l < $S07/rnas.txt)%30 scripts/07b_superfold.sbatch
 ```
+Logs: `logs/superfold_<job>_<task>.out/.err`. Each task deletes SuperFold's large intermediate
+folders and keeps `results/`.
 
-Result with RNAstructure 6.5 (Oct 12): `Fold` accepts `-dmsnt`; `partition` prints
-**"Flag -dmsnt does not exist."** but still exits 0 (so the `&& echo OK` is misleading; read the
-message). With 6.5, SuperFold `--DMS` would therefore not apply the DMS data in `partition`, which is
-the step that gives the pair probabilities and entropy. Next: test RNAstructure 6.6 (bioconda) in
-its own env, `rnastruct66`:
+**07c. Stall windows vs background** (login node, after 07b):
 ```bash
-conda create -n rnastruct66 -c bioconda -c conda-forge rnastructure=6.6
-RS66=$(conda env list | awk '$1=="rnastruct66"{print $NF}')
-$RS66/bin/partition -v
-$RS66/bin/partition -h 2>&1 | grep -i dms
+python3 scripts/07c_superfold_windows.py --s07 $S07 \
+  --windows work/06_analysis/virome/260903-260930/md2000/stall_windows/windows.tsv \
+  --out $S07/windows
 ```
+Main comparison: every stall window (all are Xrn1 hits, with or without a CM hit) vs the rest of
+the same RNA, paired: window mean entropy, fraction in low-reactivity/low-entropy regions,
+fraction in SuperFold regions, mean A/C reactivity. CM hit vs none is a secondary split.
+Low-reactivity/low-entropy ("lowSS") follows SuperFold: 51-nt median smoothing, both below the
+RNA's median, runs >= 40 nt. It is computed in 07c as well as read from SuperFold, because SuperFold
+treats missing (G/U) positions as high reactivity, which can break up its regions here.
+Outputs: `window_summary.tsv`, `window_vs_outside.tsv`, `cm_vs_none.tsv`, `per_nt.tsv`,
+`rna_summary.tsv`. (Tested on mock SuperFold output only; first real run pending.)
 
-**2. Inputs, run, and window summary:** scripts to follow. Plan:
-- one `.map` per RNA from the md2000 profiles at >=2,000 reads (low-depth positions -999)
-- SuperFold on each RNA as an sbatch job
-- main comparison, all stall windows (XR hits, with or without a CM hit) vs background:
-  1. the rest of the same RNA (paired), and
-  2. library RNAs not reported as Xrn1 hits. These have no profiles yet: step 05 kept only reads on
-     passing features. Needs a ShapeMapper run on non-passing features from the same triage reads.
-- per window: mean entropy, mean reactivity, overlap with SuperFold's low-reactivity/low-entropy
-  regions; CM class (known class vs none) as a secondary split only
+Still to do: background 2, library RNAs that were not Xrn1 hits. They have no profiles yet (step 05
+kept only reads on passing features), so this needs a ShapeMapper run on non-passing features from
+the same triage reads. Figures for step 07 will go into the R Markdown.
 
 ---
 
@@ -898,4 +885,6 @@ Things learned on the 260903 run:
 - **Oct 12: RNAstructure versions.** `rnastruct` conda env = 6.5 (June 2024): `Fold` has `-dms` and
   `-dmsnt`, `partition` has neither (so 06c correctly used SHAPE-style restraints).
   `~/tools/RNAstructure` = 5.8.1 (2016), too old, don't use. Tested: 6.5 `partition` rejects
-  `-dmsnt` ("Flag -dmsnt does not exist", exit code 0), `Fold` accepts it. Testing 6.6 next (step 07).
+  `-dmsnt` ("Flag -dmsnt does not exist", exit code 0), `Fold` accepts it.
+- **Oct 12: SuperFold set up (step 07)**, run in its default mode on the existing md2000 profiles
+  (A/C only), using the `rnastruct` env. No `--dms` ShapeMapper rerun and no new RNAstructure needed.
