@@ -45,12 +45,14 @@ OUTPUTS (in --out)
   clusters.tsv        working-set RNAs: features + cluster
   cluster_summary.tsv median of each feature per cluster, and size
   silhouette.tsv      silhouette score for each k tried
-  clusters_pca.png    RNAs on the first two principal components, colored by cluster
-  clusters_heatmap.png  z-scored features, RNAs ordered by the clustering tree
+  pca_scores.tsv      PC1/PC2 per RNA, cluster, and its position in the clustering tree (tree_order)
+  pca_loadings.tsv    feature loadings on PC1/PC2;  pca_variance.tsv: variance explained
+  features_zscored.tsv  z-scored features per RNA, with cluster and tree_order
+  (figures are drawn from these tables by 06d_plots.R)
   cm_vs_cluster.tsv   (with --cm-table) counts of CM class x cluster
   run_info.txt        the settings used
 
-REQUIRES  python3 with numpy, pandas, scipy, matplotlib
+REQUIRES  python3 with numpy, pandas, scipy
 """
 import argparse, glob, os, re, sys
 import numpy as np
@@ -58,14 +60,8 @@ import pandas as pd
 from scipy.cluster.hierarchy import linkage, fcluster, dendrogram
 from scipy.spatial.distance import pdist, squareform
 from scipy.stats import spearmanr
-import matplotlib
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
 
 FEATURES = ["mean_rate", "gini", "frac_high", "frac_low", "log2_A_over_C", "lag1_corr"]
-# categorical colors, fixed order (validated for color-vision deficiency)
-COLORS = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300", "#4a3aa7", "#e34948"]
-INK, INK2, MUTED, SURF = "#0b0b0b", "#52514e", "#898781", "#fcfcfb"
 
 
 def gini(x):
@@ -109,11 +105,6 @@ def silhouette(D, labels):
     return float(np.mean(s))
 
 
-def style():
-    plt.rcParams.update({"font.size": 9, "axes.edgecolor": MUTED, "axes.labelcolor": INK2,
-        "xtick.color": INK2, "ytick.color": INK2, "axes.spines.top": False, "axes.spines.right": False,
-        "figure.facecolor": SURF, "axes.facecolor": SURF, "axes.titlesize": 10,
-        "axes.titleweight": "bold", "axes.titlecolor": INK, "axes.titlelocation": "left"})
 
 
 def main():
@@ -173,47 +164,20 @@ def main():
     summ.to_csv(f"{args.out}/cluster_summary.tsv", sep="\t", float_format="%.3g")
     print("\nPer-cluster medians:\n" + summ.round(3).to_string())
 
-    # figures
-    style()
+    # tables for the figures (drawn by 06d_plots.R)
     U, S, Vt = np.linalg.svd(Z.values, full_matrices=False)
-    pcs = U[:, :2] * S[:2]; var = S ** 2 / np.sum(S ** 2)
-    fig, ax = plt.subplots(figsize=(6.5, 5))
-    for c in sorted(X.cluster.unique()):
-        m = (X.cluster == c).values
-        ax.scatter(pcs[m, 0], pcs[m, 1], s=28, color=COLORS[(c - 1) % len(COLORS)], edgecolor=SURF,
-                   linewidth=0.8, label=f"cluster {c} (n={m.sum()})")
-    sx = 0.75 * np.abs(pcs[:, 0]).max() / np.abs(Vt[0]).max()
-    sy = 0.75 * np.abs(pcs[:, 1]).max() / np.abs(Vt[1]).max()
-    for j, f in enumerate(FEATURES):   # feature loadings, scaled to fit inside the plot
-        vx, vy = Vt[0, j] * sx, Vt[1, j] * sy
-        ax.annotate("", xy=(vx, vy), xytext=(0, 0), arrowprops=dict(arrowstyle="->", color=MUTED, lw=1))
-        ax.text(vx * 1.08, vy * 1.08, f, fontsize=8, color=INK2, ha="left" if vx >= 0 else "right",
-                va="bottom" if vy >= 0 else "top", bbox=dict(boxstyle="round,pad=0.15", fc=SURF, ec="none", alpha=0.85))
-    tips = np.c_[Vt[0] * sx, Vt[1] * sy] * 1.25
-    allx = np.r_[pcs[:, 0], tips[:, 0]]; ally = np.r_[pcs[:, 1], tips[:, 1]]
-    ax.set_xlim(allx.min() - 0.3, allx.max() + 0.3); ax.set_ylim(ally.min() - 0.3, ally.max() + 0.3)
-    ax.set_xlabel(f"PC1 ({var[0]:.0%} of variance)"); ax.set_ylabel(f"PC2 ({var[1]:.0%} of variance)")
-    ax.set_title(f"{len(X)} RNAs by A/C reactivity features (k={k})")
-    ax.legend(frameon=False, fontsize=8, labelcolor=INK2, loc="best")
-    fig.tight_layout(); fig.savefig(f"{args.out}/clusters_pca.png", dpi=200); plt.close(fig)
-
-    fig = plt.figure(figsize=(8, 9))
-    axd = fig.add_axes([0.06, 0.08, 0.16, 0.84]); axh = fig.add_axes([0.24, 0.08, 0.6, 0.84])
-    axc = fig.add_axes([0.86, 0.3, 0.025, 0.4])
-    dn = dendrogram(link, orientation="left", no_labels=True, ax=axd, color_threshold=0,
-                    above_threshold_color=MUTED)
-    axd.axis("off")
-    order = dn["leaves"]
-    im = axh.imshow(Z.values[order][::-1], aspect="auto", cmap="RdBu_r", vmin=-2.5, vmax=2.5,
-                    interpolation="nearest")
-    axh.set_xticks(range(len(FEATURES))); axh.set_xticklabels(FEATURES, rotation=30, ha="right")
-    axh.set_yticks([])
-    cl = X.cluster.values[order][::-1]
-    for i, c in enumerate(cl):
-        axh.add_patch(plt.Rectangle((-1.0, i - 0.5), 0.45, 1, color=COLORS[(c - 1) % len(COLORS)], clip_on=False))
-    axh.set_title(f"Features (z-scored), RNAs ordered by clustering; color bar = cluster")
-    fig.colorbar(im, cax=axc, label="z-score")
-    fig.savefig(f"{args.out}/clusters_heatmap.png", dpi=200); plt.close(fig)
+    var = S ** 2 / np.sum(S ** 2)
+    order = dendrogram(link, no_plot=True)["leaves"]          # leaf order of the clustering tree
+    rank = np.empty(len(order), int); rank[order] = np.arange(1, len(order) + 1)
+    pd.DataFrame({"rna": X.index, "cluster": X.cluster.values, "tree_order": rank,
+                  "PC1": U[:, 0] * S[0], "PC2": U[:, 1] * S[1]}).to_csv(
+        f"{args.out}/pca_scores.tsv", sep="\t", index=False, float_format="%.4g")
+    pd.DataFrame({"feature": FEATURES, "PC1": Vt[0], "PC2": Vt[1]}).to_csv(
+        f"{args.out}/pca_loadings.tsv", sep="\t", index=False, float_format="%.4g")
+    pd.DataFrame({"PC": ["PC1", "PC2"], "var_explained": var[:2]}).to_csv(
+        f"{args.out}/pca_variance.tsv", sep="\t", index=False, float_format="%.4g")
+    Zout = Z.copy(); Zout.insert(0, "tree_order", rank); Zout.insert(0, "cluster", X.cluster.values)
+    Zout.reset_index().to_csv(f"{args.out}/features_zscored.tsv", sep="\t", index=False, float_format="%.4g")
 
     with open(f"{args.out}/run_info.txt", "w") as fh:
         fh.write(f"profiles\t{os.path.abspath(args.profiles)}\nmin_depth\t{args.min_depth}\n"

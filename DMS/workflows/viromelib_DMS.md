@@ -20,6 +20,8 @@ The work is split across two repos:
     - `06b_stall_windows.py`: step 06b, the xrRNA window at each stall site
     - `06c_shannon_entropy.py`: step 06c, Shannon entropy of the stall windows (RNAstructure)
     - `06c_shannon_entropy.sbatch`: runs step 06c
+    - `06d_fetch_inputs.sh`, `06d_plots.R`: step 06d, figures, run on your laptop (.svg + .pdf)
+    - `06_run_all.sh`: runs the cluster part of step 06 (06, 06b, 06c) with one command
   - `work/01_raw` (links made by step 03) through `work/04_shapemapper`; step 06 output in `work/05_data_vis`
 
 Step 03 is the handoff between them: it links the DMS samples into `DMS/work/01_raw`.
@@ -298,8 +300,30 @@ tail -f dms_virome_pooled_md2000_<jobid>.out
 
 ## 06. Cluster the profiles
 
-Step 06 has three parts. The Python scripts are in `$DMSROOT/scripts/` (tracked in git), and
-each one prints its full method with `-h`. To run all of it:
+Step 06 has four parts. 06, 06b and 06c are Python scripts that run on the cluster and write
+tables. 06d draws every figure from those tables in R, **locally on your laptop**, as .svg and .pdf.
+The scripts are in `$DMSROOT/scripts/` (tracked in git); each Python script prints its full method
+with `-h`.
+
+**On the cluster, one command** (from the login node; it sets the paths and conda env itself):
+
+```bash
+bash /groups/as6282_gp/scratch_bkup/jgg2144/xrRNASHAPE/DMS/scripts/06_run_all.sh test   # 06c on 3 windows
+bash /groups/as6282_gp/scratch_bkup/jgg2144/xrRNASHAPE/DMS/scripts/06_run_all.sh        # everything
+```
+
+It runs 06 and 06b right away and submits 06c as an sbatch job. Paths and the env name
+(`PY_ENV=viromelib`) are at the top of `06_run_all.sh`. One-time setup first: the RNAstructure env
+name in `06c_shannon_entropy.sbatch`.
+
+**Then on your laptop**, once 06c has finished (see 06d):
+
+```bash
+bash 06d_fetch_inputs.sh <user@cluster-login-host> ~/dms_figures/260903-260930_md2000
+Rscript 06d_plots.R ~/dms_figures/260903-260930_md2000
+```
+
+The same steps by hand:
 
 ```bash
 cd /groups/as6282_gp/scratch_bkup/jgg2144/xrRNASHAPE/DMS
@@ -320,8 +344,8 @@ Details for each part follow.
 
 
 Script: `$DMSROOT/scripts/06_cluster_profiles.py`. It runs in seconds, so the login node is fine.
-It needs numpy, pandas, scipy and matplotlib (check with
-`python3 -c "import numpy, pandas, scipy, matplotlib"` in the viromelib env). Run
+It needs numpy, pandas and scipy (check with
+`python3 -c "import numpy, pandas, scipy"` in the viromelib env). Run
 `python3 06_cluster_profiles.py -h` for the full description.
 
 ```bash
@@ -350,7 +374,8 @@ How it works:
    cluster table. Still to build from the peak spreadsheet's `.cm_hit` columns + the `.namemap.tsv`.
 
 Outputs: `working_set.tsv`, `clusters.tsv` (features + cluster for each RNA), `cluster_summary.tsv`,
-`silhouette.tsv`, `clusters_pca.png`, `clusters_heatmap.png`, `run_info.txt`.
+`silhouette.tsv`, `pca_scores.tsv`, `pca_loadings.tsv`, `pca_variance.tsv`, `features_zscored.tsv`,
+`run_info.txt`. Figures (06d): `clusters/figures/clusters_pca`, `clusters_heatmap`.
 
 **First result (Oct 12, md2000 profiles): 134 RNAs in the working set, best k = 2, but the clusters
 are weak** (silhouette 0.29; 0.25-0.5 counts as weak). Most of the variation (PC1, 64%) is one axis:
@@ -413,16 +438,17 @@ How it works:
    RNAs. Some `genus` values are subfamilies (e.g. Comovirinae); they're used as given.
 
 Outputs: `windows.tsv` (every window, kept or not and why), `window_features.tsv`,
-`window_vs_outside.tsv/.png`, `landscapes.tsv`, `window_clusters.tsv`, `cm_vs_cluster.tsv`,
-`cm_similarity.tsv`, `taxon_similarity.tsv`, `landscape_heatmap.png`, `cluster_landscapes.png`,
-`cm_landscapes.png`, `taxon_landscapes.png`, `run_info.txt`.
+`window_vs_outside.tsv`, `landscapes.tsv`, `window_clusters.tsv` (with `tree_order`, the heatmap row
+order), `cm_vs_cluster.tsv`, `cm_similarity.tsv`, `taxon_similarity.tsv`, `run_info.txt`.
+Figures (06d): `stall_windows/figures/window_vs_outside`, `landscape_heatmap`, `cluster_landscapes`,
+`cm_landscapes`, `taxon_landscapes`.
 
 **Results (Oct 12, md2000 profiles):** 228 distinct stall windows in 186 RNAs; 153 windows in
 126 RNAs pass coverage. CM classes of kept windows: none 99, Class 1b 24, Class 1a 17, cl3 9, cl4 4.
 - **The stall windows look more structured than the rest of their RNA.** More protected A/C
   (`frac_low` higher in 79% of windows, p = 1e-14), higher gini (71%, p = 2e-10), lower DMS signal
   (p = 4e-11). This supports both the stall mapping and the DMS data.
-- **Windows of the same CM class share a reactivity pattern** (`cm_landscapes.png`):
+- **Windows of the same CM class share a reactivity pattern** (`cm_landscapes`):
 
   | CM class | Windows (RNAs) | Shared-pattern p |
   |---|---|---|
@@ -435,7 +461,7 @@ Outputs: `windows.tsv` (every window, kept or not and why), `window_features.tsv
   Class 1b has a strongly reactive stretch ~5-9 nt after the stall; 15 of its 24 windows group
   together in the heatmap (cluster 1, Fisher p = 1e-7). The windows without a CM hit don't
   resemble each other, consistent with a mix of different or new structure types.
-- **Among windows without a CM hit, some genera share a pattern** (`taxon_landscapes.png`).
+- **Among windows without a CM hit, some genera share a pattern** (`taxon_landscapes`).
   Sinaivirus is the strongest: 7 windows from 7 viruses, q = 0.006. Their sequences are no more
   alike than random windows (rough identity ~0.46 vs ~0.42), so this looks like a conserved
   structure with divergent sequence: a candidate xrRNA type that Infernal doesn't model.
@@ -481,7 +507,7 @@ entropy with reactivity inside each window.
 **Not yet run on real data.** The workflow and the entropy math were tested with stand-in
 programs, since RNAstructure isn't available outside the cluster. So run the 3-window test first.
 
-Runs as an sbatch job. Python runs in the viromelib env (pandas, scipy, matplotlib);
+Runs as an sbatch job. Python runs in the viromelib env (pandas, scipy);
 `partition` and `ProbabilityPlot` come from the RNAstructure env (`RS_ENV`, check the name with
 `conda env list`). The job uses `-dms` if this RNAstructure's `partition` supports it, otherwise
 `-sh`; the log says which. Saved as `$DMSROOT/scripts/06c_shannon_entropy.sbatch`:
@@ -546,9 +572,9 @@ sbatch scripts/06c_shannon_entropy.sbatch                           # all window
 ```
 
 Outputs: `entropy_windows.tsv` (per window: CM class, mean/median entropy for seq and DMS folds,
-entropy-reactivity correlation), `entropy_per_nt.tsv`, `entropy_cm_vs_none.tsv`, `entropy_by_cm.png`,
-`entropy_vs_reactivity.png`, `work/<window>/` (inputs, pair probabilities, RNAstructure log),
-`run_info.txt`.
+entropy-reactivity correlation), `entropy_per_nt.tsv`, `entropy_cm_vs_none.tsv`, `work/<window>/`
+(inputs, pair probabilities, RNAstructure log), `run_info.txt`. Figures (06d):
+`entropy/figures/entropy_by_cm`, `entropy_vs_reactivity`.
 
 What to look for:
 - CM-hit windows with lower entropy than no-hit windows, more clearly in the DMS fold.
@@ -558,6 +584,60 @@ What to look for:
 
 Note: entropy uses the pairs `ProbabilityPlot -t` writes out. If it leaves out very low-probability
 pairs, entropy is slightly underestimated, but equally for all windows.
+
+## 06d. Figures (R, on your laptop)
+
+All step 06 figures are drawn in R from the tables written by 06, 06b and 06c, so they can be
+redrawn or restyled without rerunning the analysis. This runs **locally**: download the input tables
+from the cluster first, then run R. Each figure is written as `.svg` and `.pdf` into a `figures/`
+folder inside each step's folder.
+
+**Files you need on your laptop** (both in `DMS/scripts/` in git; clone or copy them):
+`06d_fetch_inputs.sh` and `06d_plots.R`.
+
+**One-time R setup** (R >= 4.0; in R or RStudio):
+
+```r
+install.packages(c("ggplot2", "svglite"))
+```
+
+**1. Download the inputs** (after 06c has finished; needs `rsync`, standard on macOS/Linux):
+
+```bash
+bash 06d_fetch_inputs.sh <user@cluster-login-host> ~/dms_figures/260903-260930_md2000
+```
+
+It downloads only these tables (~300 KB in total), keeping the folder layout:
+
+| Folder | Files |
+|---|---|
+| `clusters/` | `pca_scores.tsv`, `pca_loadings.tsv`, `pca_variance.tsv`, `features_zscored.tsv` |
+| `stall_windows/` | `window_features.tsv`, `window_vs_outside.tsv`, `window_clusters.tsv`, `landscapes.tsv`, `cm_similarity.tsv`, `taxon_similarity.tsv` |
+| `entropy/` (and `entropy_test/` if present) | `entropy_windows.tsv`, `entropy_cm_vs_none.tsv` |
+
+plus each folder's `run_info.txt`. If you'd rather copy by hand, these are the files to get, all
+under `$DMSROOT/work/05_data_vis/virome/260903-260930_md2000/`.
+
+**2. Draw the figures:**
+
+```bash
+Rscript 06d_plots.R ~/dms_figures/260903-260930_md2000
+```
+
+It plots whichever of `clusters/`, `stall_windows/`, `entropy/` (or `entropy_test/`) are complete,
+and names any missing input file.
+
+| Folder | Figures | From |
+|---|---|---|
+| `clusters/figures/` | `clusters_pca`, `clusters_heatmap` | `pca_*.tsv`, `features_zscored.tsv` |
+| `stall_windows/figures/` | `window_vs_outside` | `window_features.tsv`, `window_vs_outside.tsv` |
+| | `landscape_heatmap`, `cluster_landscapes` | `landscapes.tsv`, `window_clusters.tsv` |
+| | `cm_landscapes` | + `cm_similarity.tsv` |
+| | `taxon_landscapes` | + `taxon_similarity.tsv` |
+| `entropy/figures/` | `entropy_by_cm`, `entropy_vs_reactivity` | `entropy_windows.tsv`, `entropy_cm_vs_none.tsv` |
+
+Colors are fixed per CM class and per cluster (defined at the top of `06d_plots.R`), so the same
+class has the same color in every figure.
 
 ---
 

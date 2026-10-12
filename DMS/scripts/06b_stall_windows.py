@@ -27,30 +27,33 @@ STEPS
   6. CM similarity: for each CM class, the mean landscape distance between its windows, compared
      with the same number of windows drawn at random (--permutations shuffles of the CM labels).
      A low p means windows of that class share a reactivity pattern. This does not depend on the
-     clustering.
+     clustering. Pairs of windows from the same RNA are left out, so tandem xrRNAs in one virus
+     don't count as a shared pattern.
+  7. Taxonomy: the same test by genus and by family (--taxon-ranks), for the no-CM windows and
+     for all windows. 'Unannotated' is skipped; a group needs >= 3 windows from >= 2 RNAs.
+     q = Benjamini-Hochberg adjusted p, within each rank and subset.
 
 USAGE
   python3 06b_stall_windows.py --profiles <ShapeMapper run folder> --peaks <peak table .xlsx/.csv/.tsv> \
       --out <folder> [--min-depth 2000] [--min-window-cov 0.7] [--upstream 0] [--downstream 80] \
-      [--merge-within 10] [--smooth 5] [--k N] [--permutations 2000] [--seed 1]
+      [--merge-within 10] [--smooth 5] [--k N] [--permutations 2000] [--seed 1] [--taxon-ranks genus,family]
 
 OUTPUTS (in --out)
-  windows.tsv            every stall window: RNA, stall, Nucleotide range (1-based), coverage,
-                         CM class/E-value, kept or not and why
+  windows.tsv            every stall window: RNA, taxonomy, stall, Nucleotide range (1-based),
+                         coverage, CM class/E-value, kept or not and why
   window_features.tsv    kept windows: features inside the window and outside it (same RNA)
-  window_clusters.tsv    kept windows: cluster, CM class, window features
+  window_clusters.tsv    kept windows: cluster, tree_order (heatmap row order), CM class, taxonomy,
+                         window and outside features
   landscapes.tsv         smoothed A/C reactivity per window (rows) and offset (columns)
   cm_vs_cluster.tsv      CM class x cluster counts
   cm_similarity.tsv      per CM class: within-class landscape distance vs permutation null
+  taxon_similarity.tsv   per genus/family (no-CM windows and all windows): same test, with q
   window_vs_outside.tsv  paired comparison of features, window vs rest of RNA
   silhouette.tsv         silhouette score per k
-  window_vs_outside.png  window vs rest-of-RNA, per feature
-  landscape_heatmap.png  windows (rows, clustered) x offset from stall, with cluster and CM bars
-  cluster_landscapes.png median landscape per cluster
-  cm_landscapes.png      median landscape per CM class, with the shared-pattern p-value
   run_info.txt           settings used
+  (figures are drawn from these tables by 06d_plots.R)
 
-REQUIRES  python3 with numpy, pandas, scipy, matplotlib (+ openpyxl to read .xlsx)
+REQUIRES  python3 with numpy, pandas, scipy (+ openpyxl to read .xlsx)
 """
 import argparse, glob, os, re, sys
 import numpy as np
@@ -58,16 +61,8 @@ import pandas as pd
 from scipy.cluster.hierarchy import linkage, fcluster, dendrogram
 from scipy.spatial.distance import squareform
 from scipy.stats import spearmanr, wilcoxon
-import matplotlib
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
-from matplotlib.colors import ListedColormap
 
 FEATURES = ["mean_rate", "gini", "frac_high", "frac_low", "log2_A_over_C", "lag1_corr"]
-COLORS = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300", "#4a3aa7", "#e34948"]
-CM_COLORS = {"Class1a": "#e87ba4", "Class1b": "#008300", "Class2": "#4a3aa7", "cl3": "#e34948",
-             "cl4": "#eda100", "none": "#e4e3df"}
-INK, INK2, MUTED, SURF = "#0b0b0b", "#52514e", "#898781", "#fcfcfb"
 
 
 def short_cm(col):
@@ -124,6 +119,44 @@ def corr_distance(L, min_overlap=30):
     return D
 
 
+def bh(p):
+    """Benjamini-Hochberg q-values."""
+    p = np.asarray(p, float); q = np.full_like(p, np.nan); ok = np.isfinite(p)
+    if ok.any():
+        pv = p[ok]; o = np.argsort(pv); n = len(pv)
+        adj = np.minimum.accumulate((pv[o] * n / np.arange(1, n + 1))[::-1])[::-1]
+        r = np.empty(n); r[o] = np.minimum(adj, 1); q[ok] = r
+    return q
+
+
+def group_similarity(D, labels, rnas, mask, perms, rng, skip=(), min_windows=3, min_rnas=2):
+    """For each label, mean landscape distance between its windows (pairs from the same RNA
+    excluded), vs the same statistic after shuffling labels among the windows in `mask`."""
+    idx = np.where(mask)[0]
+    lab = np.asarray(labels, dtype=object)[idx]; rr = np.asarray(rnas, dtype=object)[idx]
+    Dm = D[np.ix_(idx, idx)]; other_rna = rr[:, None] != rr[None, :]
+    def within(l, g):
+        m = np.triu((l[:, None] == g) & (l[None, :] == g) & other_rna, 1)
+        return (Dm[m].mean() if m.any() else np.nan), int(m.sum())
+    rows = []
+    for g in pd.Series(lab).value_counts().index:
+        if g in skip or g is None or (isinstance(g, float) and np.isnan(g)):
+            continue
+        n_w = int((lab == g).sum()); n_r = len(set(rr[lab == g]))
+        if n_w < min_windows or n_r < min_rnas:
+            continue
+        obs, n_pairs = within(lab, g)
+        if n_pairs < 3:
+            continue
+        null = np.array([within(rng.permutation(lab), g)[0] for _ in range(perms)]); null = null[np.isfinite(null)]
+        rows.append(dict(group=g, n_windows=n_w, n_rnas=n_r, n_pairs=n_pairs, mean_within_distance=obs,
+                         null_mean=null.mean(), p_value=((null <= obs).sum() + 1) / (len(null) + 1)))
+    out = pd.DataFrame(rows)
+    if len(out):
+        out["q_value"] = bh(out.p_value)
+    return out
+
+
 def silhouette(D, labels):
     s = []
     for i in range(len(labels)):
@@ -136,11 +169,6 @@ def silhouette(D, labels):
     return float(np.mean(s))
 
 
-def style():
-    plt.rcParams.update({"font.size": 9, "axes.edgecolor": MUTED, "axes.labelcolor": INK2,
-        "xtick.color": INK2, "ytick.color": INK2, "axes.spines.top": False, "axes.spines.right": False,
-        "figure.facecolor": SURF, "axes.facecolor": SURF, "axes.titlesize": 10,
-        "axes.titleweight": "bold", "axes.titlecolor": INK, "axes.titlelocation": "left"})
 
 
 def read_table(path):
@@ -163,6 +191,7 @@ def main():
     ap.add_argument("--k", type=int, default=None)
     ap.add_argument("--permutations", type=int, default=2000)
     ap.add_argument("--seed", type=int, default=1)
+    ap.add_argument("--taxon-ranks", default="genus,family", help="peak-table columns to test (default genus,family)")
     args = ap.parse_args()
     os.makedirs(args.out, exist_ok=True)
     W = args.upstream + args.downstream + 1
@@ -199,6 +228,8 @@ def main():
                                  cm_evalue=cmr.cm_evalue if cmr is not None else np.nan))
         stalls += kept
     st = pd.DataFrame(stalls)
+    tax_cols = [c for c in ("family", "genus", "species") if c in pk.columns]
+    tax = pk.groupby("rna")[tax_cols].first() if tax_cols else pd.DataFrame(index=pk.rna.unique())
     print(f"{n_pass} passing peak rows; {len(st)} distinct stall windows in {st.rna.nunique()} RNAs with profiles "
           f"(stalls within {args.merge_within} nt merged)")
 
@@ -239,9 +270,9 @@ def main():
                 if 0 <= q < L and ok[q] and seq[q] in ("A", "C") and np.isfinite(p.Norm_profile.iat[q]):
                     v[j] = p.Norm_profile.iat[q]
             land[wid] = nan_running_mean(v, args.smooth)
-    win = pd.DataFrame(recs).sort_values(["rna", "stall_position"])
+    win = pd.DataFrame(recs).sort_values(["rna", "stall_position"]).join(tax, on="rna")
     win.to_csv(f"{args.out}/windows.tsv", sep="\t", index=False, float_format="%.4g")
-    F = pd.DataFrame(feat_rows)
+    F = pd.DataFrame(feat_rows).join(tax, on="rna")
     F.to_csv(f"{args.out}/window_features.tsv", sep="\t", index=False, float_format="%.4g")
     print(f"windows kept (>= {args.min_window_cov:.0%} of {W} nt at >= {args.min_depth} reads): "
           f"{int(win.kept.sum())} of {len(win)}, in {F.rna.nunique()} RNAs")
@@ -279,122 +310,39 @@ def main():
         print("  note: best silhouette < 0.25 = no clear cluster structure; treat clusters as a way to "
               "order the heatmap, not as distinct groups. See cm_similarity.tsv.")
     C = F.set_index("window").loc[ids].copy(); C["cluster"] = cl
+    order = dendrogram(link, no_plot=True)["leaves"]
+    rank = np.empty(len(order), int); rank[order] = np.arange(1, len(order) + 1)
+    C["tree_order"] = rank                         # position in the clustering tree (heatmap row order)
 
-    # do windows of the same CM class have similar landscapes? (permutation test, no clustering needed)
-    rng = np.random.default_rng(args.seed); lab = C.cm_class.values
-    def within(labels, c):
-        ii = np.where(labels == c)[0]
-        return D[np.ix_(ii, ii)][np.triu_indices(len(ii), 1)].mean()
-    sim = []
-    for c in sorted(set(lab)):
-        nc = int((lab == c).sum())
-        if nc < 3:
-            continue
-        obs = within(lab, c)
-        null = np.array([within(rng.permutation(lab), c) for _ in range(args.permutations)])
-        sim.append(dict(cm_class=c, n_windows=nc, mean_within_distance=obs, null_mean=null.mean(),
-                        p_value=((null <= obs).sum() + 1) / (len(null) + 1)))
-    sim = pd.DataFrame(sim)
+    # do windows of the same CM class / genus / family share a landscape? (permutation tests, no
+    # clustering needed; pairs of windows from the same RNA are left out of every group)
+    rng = np.random.default_rng(args.seed)
+    fm = {"mean_within_distance": "{:.3f}".format, "null_mean": "{:.3f}".format,
+          "p_value": "{:.4f}".format, "q_value": "{:.4f}".format}
+    sim = group_similarity(D, C.cm_class.values, C.rna.values, np.ones(len(C), bool), args.permutations, rng)
+    sim = sim.rename(columns={"group": "cm_class"})
     sim.to_csv(f"{args.out}/cm_similarity.tsv", sep="\t", index=False, float_format="%.4g")
     print("\nSame-CM-class windows more similar than random? (distance = 1 - r; lower = more similar)")
-    print(sim.to_string(index=False, formatters={"mean_within_distance": "{:.3f}".format,
-          "null_mean": "{:.3f}".format, "p_value": "{:.4f}".format}))
+    print(sim.to_string(index=False, formatters=fm))
+
+    tx = []
+    no_cm = (C.cm_class == "none").values
+    for rank in [r for r in args.taxon_ranks.split(",") if r in C.columns]:
+        for subset, mask in (("no_CM", no_cm), ("all", np.ones(len(C), bool))):
+            t = group_similarity(D, C[rank].values, C.rna.values, mask, args.permutations, rng,
+                                 skip=("Unannotated",))
+            if len(t):
+                t.insert(0, "subset", subset); t.insert(0, "rank", rank); tx.append(t)
+    taxsim = pd.concat(tx) if tx else pd.DataFrame()
+    if len(taxsim):
+        taxsim.to_csv(f"{args.out}/taxon_similarity.tsv", sep="\t", index=False, float_format="%.4g")
+        print("\nSame-taxon windows more similar than random? (q = BH-adjusted within each rank and subset)")
+        print(taxsim.to_string(index=False, formatters=fm))
     C.reset_index().to_csv(f"{args.out}/window_clusters.tsv", sep="\t", index=False, float_format="%.4g")
     tab = pd.crosstab(C.cm_class, C.cluster); tab.to_csv(f"{args.out}/cm_vs_cluster.tsv", sep="\t")
     print("\nCM class x cluster:\n" + tab.to_string())
 
-    # figures
-    style()
-    # (a) window vs outside
-    fig, axes = plt.subplots(1, 4, figsize=(13, 3.6))
-    for ax, f in zip(axes, ["gini", "frac_low", "frac_high", "mean_rate"]):
-        m = F[(F.out_n_AC >= 20)].dropna(subset=[f"win_{f}", f"out_{f}"])
-        hit = m.cm_class != "none"
-        ax.scatter(m.loc[~hit, f"out_{f}"], m.loc[~hit, f"win_{f}"], s=16, color=COLORS[1], edgecolor=SURF,
-                   linewidth=0.5, label="no CM hit")
-        ax.scatter(m.loc[hit, f"out_{f}"], m.loc[hit, f"win_{f}"], s=16, color=COLORS[0], edgecolor=SURF,
-                   linewidth=0.5, label="CM hit")
-        lo = min(m[f"out_{f}"].min(), m[f"win_{f}"].min()); hi = max(m[f"out_{f}"].max(), m[f"win_{f}"].max())
-        ax.plot([lo, hi], [lo, hi], color=MUTED, lw=1, ls="--")
-        r = cmp_df.set_index("feature").loc[f]
-        ax.set_title(f); ax.set_xlabel("rest of RNA"); ax.set_ylabel("stall window")
-        ax.text(0.03, 0.97, f"window higher in {r.frac_window_higher:.0%}\np = {r.wilcoxon_p:.1e}",
-                transform=ax.transAxes, va="top", fontsize=8, color=INK2,
-                bbox=dict(boxstyle="round,pad=0.2", fc=SURF, ec="none", alpha=0.9), zorder=5)
-    axes[0].legend(frameon=False, fontsize=8, loc="lower right", labelcolor=INK2)
-    fig.suptitle("Stall window vs the rest of the same RNA (A/C, HQ positions); dashed = equal",
-                 x=0.01, ha="left", fontsize=11, fontweight="bold", color=INK)
-    fig.tight_layout(rect=(0, 0, 1, 0.92)); fig.savefig(f"{args.out}/window_vs_outside.png", dpi=200); plt.close(fig)
-
-    # (b) heatmap
-    dn = dendrogram(link, no_plot=True); order = dn["leaves"]
-    fig = plt.figure(figsize=(10, max(6, 0.06 * len(ids) + 2)))
-    axd = fig.add_axes([0.02, 0.08, 0.11, 0.84]); axh = fig.add_axes([0.24, 0.08, 0.62, 0.84])
-    axc = fig.add_axes([0.88, 0.35, 0.015, 0.3])
-    dendrogram(link, orientation="left", no_labels=True, ax=axd, color_threshold=0, above_threshold_color=MUTED)
-    axd.axis("off")
-    M = Lm[order][::-1]
-    cmap = plt.get_cmap("YlOrRd").copy(); cmap.set_bad("#e4e3df")
-    im = axh.imshow(np.ma.masked_invalid(M), aspect="auto", cmap=cmap, vmin=0, vmax=1.5,
-                    extent=(offsets[0] - 0.5, offsets[-1] + 0.5, len(ids) - 0.5, -0.5), interpolation="nearest")
-    axh.set_yticks([]); axh.set_xlabel("offset from stall site (nt)")
-    rows_cl = [cl[j] for j in order[::-1]]
-    for i, j in enumerate(order[::-1]):
-        band = "#d7d6d1" if sorted(set(cl)).index(cl[j]) % 2 == 0 else "#9a9893"
-        axh.add_patch(plt.Rectangle((offsets[0] - 9.5, i - 0.5), 3.5, 1, color=band, clip_on=False))
-        axh.add_patch(plt.Rectangle((offsets[0] - 5.5, i - 0.5), 3.5, 1, color=CM_COLORS.get(C.cm_class.iat[j], MUTED), clip_on=False))
-    for c in sorted(set(cl)):             # cluster number at the middle of its band
-        ii = [i for i, x in enumerate(rows_cl) if x == c]
-        axh.text(offsets[0] - 11, np.mean(ii), str(c), ha="right", va="center", fontsize=8, color=INK2)
-    axh.text(offsets[0] - 7.75, -1.5, "cluster", rotation=90, ha="center", va="bottom", fontsize=7, color=INK2)
-    axh.text(offsets[0] - 3.75, -1.5, "CM", rotation=90, ha="center", va="bottom", fontsize=7, color=INK2)
-    axh.set_title(f"{len(ids)} stall windows, smoothed A/C reactivity (gray = no data)")
-    fig.colorbar(im, cax=axc, label="normalized reactivity")
-    handles = [plt.Rectangle((0, 0), 1, 1, color=CM_COLORS[c]) for c in CM_COLORS if c in set(C.cm_class)]
-    labs = [c for c in CM_COLORS if c in set(C.cm_class)]
-    axh.legend(handles, labs, title="CM class", frameon=False, fontsize=7, title_fontsize=7,
-               loc="upper left", bbox_to_anchor=(1.01, 1.0), labelcolor=INK2)
-    fig.savefig(f"{args.out}/landscape_heatmap.png", dpi=200); plt.close(fig)
-
-    # (c) mean landscape per cluster
-    ks = sorted(set(cl)); ncol = min(4, len(ks)); nrow = int(np.ceil(len(ks) / ncol))
-    fig, axes = plt.subplots(nrow, ncol, figsize=(3.4 * ncol, 2.6 * nrow), sharey=True, squeeze=False)
-    for ax, c in zip(axes.flat, ks):
-        sub = Lm[cl == c]
-        med = np.nanmedian(sub, axis=0); q1, q3 = np.nanpercentile(sub, [25, 75], axis=0)
-        ax.fill_between(offsets, q1, q3, color=COLORS[(c - 1) % 8], alpha=0.25, lw=0)
-        ax.plot(offsets, med, color=COLORS[(c - 1) % 8], lw=2)
-        comp = C[C.cluster == c].cm_class.value_counts()
-        ax.set_title(f"cluster {c} (n={len(sub)})")
-        ax.text(0.98, 0.97, "\n".join(f"{i}: {v}" for i, v in comp.items()), transform=ax.transAxes,
-                ha="right", va="top", fontsize=7, color=INK2)
-        ax.set_xlabel("offset from stall (nt)")
-    for ax in axes.flat[len(ks):]:
-        ax.axis("off")
-    for ax in axes[:, 0]:
-        ax.set_ylabel("A/C reactivity\n(median, IQR)")
-    fig.tight_layout(); fig.savefig(f"{args.out}/cluster_landscapes.png", dpi=200); plt.close(fig)
-
-    # (d) median landscape per CM class
-    classes = [c for c in CM_COLORS if c in set(C.cm_class)]
-    simd = sim.set_index("cm_class") if len(sim) else None
-    fig, axes = plt.subplots(1, len(classes), figsize=(3.2 * len(classes), 2.8), sharey=True, squeeze=False)
-    for ax, c in zip(axes[0], classes):
-        sub = Lm[C.cm_class.values == c]
-        col = CM_COLORS[c] if c != "none" else MUTED
-        if len(sub) >= 2:
-            q1, q3 = np.nanpercentile(sub, [25, 75], axis=0)
-            ax.fill_between(offsets, q1, q3, color=col, alpha=0.25, lw=0)
-        ax.plot(offsets, np.nanmedian(sub, axis=0), color=col, lw=2)
-        txt = f"n={len(sub)}"
-        if simd is not None and c in simd.index:
-            txt += f"\nshared pattern p={simd.loc[c, 'p_value']:.3g}"
-        ax.text(0.98, 0.97, txt, transform=ax.transAxes, ha="right", va="top", fontsize=8, color=INK2)
-        ax.set_title(c); ax.set_xlabel("offset from stall (nt)")
-    axes[0][0].set_ylabel("A/C reactivity\n(median, IQR)")
-    fig.suptitle("Stall-window reactivity by Infernal CM class", x=0.01, ha="left", fontsize=11,
-                 fontweight="bold", color=INK)
-    fig.tight_layout(rect=(0, 0, 1, 0.9)); fig.savefig(f"{args.out}/cm_landscapes.png", dpi=200); plt.close(fig)
+    # figures are drawn from the tables above by 06d_plots.R
 
     with open(f"{args.out}/run_info.txt", "w") as fh:
         for kk, vv in vars(args).items():

@@ -47,26 +47,18 @@ OUTPUTS (in --out)
   entropy_windows.tsv      per window: CM class, mean/median entropy (seq, dms), entropy-reactivity rho
   entropy_per_nt.tsv       per window and offset from stall: base, reactivity, entropy (seq, dms)
   entropy_cm_vs_none.tsv   CM hit vs no hit: medians and Mann-Whitney p (seq, dms)
-  entropy_by_cm.png        window mean entropy by CM class, seq vs dms
-  entropy_vs_reactivity.png  per-window entropy vs mean A/C reactivity
   work/                    per window: region.seq, restraints.txt, *.prob.txt, rnastructure.log
   run_info.txt             settings used
+  (figures are drawn from these tables by 06d_plots.R)
 
-REQUIRES  python3 with numpy, pandas, scipy, matplotlib; RNAstructure (partition, ProbabilityPlot)
+REQUIRES  python3 with numpy, pandas, scipy; RNAstructure (partition, ProbabilityPlot)
 """
 import argparse, os, re, glob, shutil, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 import pandas as pd
 from scipy.stats import mannwhitneyu, spearmanr
-import matplotlib
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
 
-CM_ORDER = ["Class1a", "Class1b", "Class2", "cl3", "cl4", "none"]
-CM_COLORS = {"Class1a": "#e87ba4", "Class1b": "#008300", "Class2": "#4a3aa7", "cl3": "#e34948",
-             "cl4": "#eda100", "none": "#898781"}
-INK, INK2, MUTED, SURF = "#0b0b0b", "#52514e", "#898781", "#fcfcfb"
 
 
 def read_probs(path, n):
@@ -156,11 +148,6 @@ def fold_window(w, prof, args, bin_dir):
     return summ, nt
 
 
-def style():
-    plt.rcParams.update({"font.size": 9, "axes.edgecolor": MUTED, "axes.labelcolor": INK2,
-        "xtick.color": INK2, "ytick.color": INK2, "axes.spines.top": False, "axes.spines.right": False,
-        "figure.facecolor": SURF, "axes.facecolor": SURF, "axes.titlesize": 10,
-        "axes.titleweight": "bold", "axes.titlecolor": INK, "axes.titlelocation": "left"})
 
 
 def main():
@@ -237,33 +224,7 @@ def main():
     if failed:
         print(f"\n{len(failed)} windows failed: see work/<window>/rnastructure.log")
 
-    # figures
-    style()
-    classes = [c for c in CM_ORDER if c in set(S.cm_class)]
-    fig, axes = plt.subplots(1, 2, figsize=(10, 3.8), sharey=True)
-    rng = np.random.default_rng(0)
-    for ax, mode, title in zip(axes, ("seq", "dms"), ("sequence only", "with DMS restraints")):
-        for i, c in enumerate(classes):
-            v = S.loc[S.cm_class == c, f"mean_entropy_{mode}"].dropna().values
-            ax.scatter(i + rng.uniform(-0.18, 0.18, len(v)), v, s=14, color=CM_COLORS[c], alpha=0.8,
-                       edgecolor=SURF, linewidth=0.5)
-            if len(v):
-                ax.hlines(np.median(v), i - 0.3, i + 0.3, color=INK, lw=1.5)
-        ax.set_xticks(range(len(classes))); ax.set_xticklabels([f"{c}\n(n={(S.cm_class == c).sum()})" for c in classes])
-        r = T.set_index("fold").loc[mode]
-        ax.set_title(f"{title}: CM hit vs none p = {r.mannwhitney_p:.1e}")
-    axes[0].set_ylabel("window mean Shannon entropy")
-    fig.tight_layout(); fig.savefig(f"{args.out}/entropy_by_cm.png", dpi=200); plt.close(fig)
-
-    fig, ax = plt.subplots(figsize=(5.5, 4.2))
-    for c in classes:
-        m = S.cm_class == c
-        ax.scatter(S.loc[m, "mean_reactivity_AC"], S.loc[m, "mean_entropy_dms"], s=18, color=CM_COLORS[c],
-                   edgecolor=SURF, linewidth=0.5, label=c)
-    ax.set_xlabel("window mean A/C reactivity"); ax.set_ylabel("window mean entropy (DMS fold)")
-    ax.set_title("Low reactivity + low entropy = well-defined fold")
-    ax.legend(frameon=False, fontsize=8, labelcolor=INK2)
-    fig.tight_layout(); fig.savefig(f"{args.out}/entropy_vs_reactivity.png", dpi=200); plt.close(fig)
+    # figures are drawn from the tables above by 06d_plots.R
 
     with open(f"{args.out}/run_info.txt", "w") as fh:
         for k, v in vars(args).items():
