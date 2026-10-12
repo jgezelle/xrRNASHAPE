@@ -11,16 +11,18 @@ The work is split across two repos:
   - `workflows/viromelib_DMS.md`: a short pointer to this doc
 - **DMS** (`xrRNASHAPE/DMS`) runs step 04 onward: trim, triage, ShapeMapper and analysis.
   - `workflows/viromelib_DMS.md`: this doc
+  - `workflows/06d_figures.Rmd`: step 06d, figures and report (R Markdown, run on your laptop)
   - `scripts/`:
     - `dms_virome_260930.sbatch`: step 05, 260930 only
     - `dms_virome_260930_dmsmode.sbatch`: step 05 with `--dms`
     - `dms_virome_pooled.sbatch`: step 05b, 260903 + 260930
     - `dms_virome_pooled_md2000.sbatch`: step 05b with `--min-depth 2000` (working cutoff; "md" = minimum depth, see 05b)
+    - `dms_virome_pooled_md2000_dmsmode.sbatch`: the same plus `--dms`, input for SuperFold `--DMS` (step 07)
     - `06_cluster_profiles.py`: step 06, clustering (whole RNA)
     - `06b_stall_windows.py`: step 06b, the xrRNA window at each stall site
     - `06c_shannon_entropy.py`: step 06c, Shannon entropy of the stall windows (RNAstructure)
     - `06c_shannon_entropy.sbatch`: runs step 06c
-    - `06d_fetch_inputs.sh`, `06d_plots.R`: step 06d, figures, run on your laptop (.svg + .pdf)
+    - `06d_fetch_inputs.sh`: step 06d, downloads the tables for `workflows/06d_figures.Rmd` (laptop)
     - `06_run_all.sh`: runs the cluster part of step 06 (06, 06b, 06c) with one command
   - `work/01_raw` (links made by step 03) through `work/04_shapemapper`; step 06 output in `work/06_analysis` (layout in step 06)
 
@@ -343,8 +345,8 @@ name in `06c_shannon_entropy.sbatch`.
 **Then on your laptop**, once 06c has finished (see 06d):
 
 ```bash
-bash 06d_fetch_inputs.sh
-Rscript 06d_plots.R ~/Desktop/viromelib/figures/viromelib_DMS/260903-260930/md2000
+```
+open workflows/06d_figures.Rmd in RStudio -> Knit   (downloads the tables, draws the figures, writes the report)
 ```
 
 **Where the results go.** Step 06 has its own folder, mirroring step 04 (input dates, then the
@@ -591,7 +593,9 @@ export DATAPATH=$RS_PREFIX/share/rnastructure/data_tables
 [[ -d $DATAPATH ]] || { echo "RNAstructure data tables not found at $DATAPATH" >&2; exit 1; }
 
 # use -dms if this RNAstructure's partition supports it, otherwise -sh (as in the ShapeKnots folds)
-if "$RS_PREFIX/bin/partition" -h 2>&1 | grep -qi -- '-dms'; then RESTRAINT=dms; else RESTRAINT=shape; fi
+# (RNAstructure 6.5 partition has no -dms, so this picks shape; Fold and ShapeKnots do have -dms)
+PART_HELP=$("$RS_PREFIX/bin/partition" -h 2>&1 || true)
+if grep -qi -- '-dms' <<<"$PART_HELP"; then RESTRAINT=dms; else RESTRAINT=shape; fi
 echo "RNAstructure: $RS_PREFIX   DATAPATH: $DATAPATH   restraint: $RESTRAINT"
 
 [[ -s $WINDOWS ]] || { echo "Missing $WINDOWS - run step 06b first" >&2; exit 1; }
@@ -632,8 +636,9 @@ How to read entropy: it is low whenever a position's state is certain, whether t
 **or** unpaired. It is high when the ensemble is split between alternatives. So low entropy means
 "well-defined", not "structured".
 
-**Results (Oct 12, job 861555, all 153 windows, ~8 min).** This RNAstructure's `partition` has no
-`-dms`, so the run used SHAPE-style restraints (`-sh`) on the A/C DMS reactivities.
+**Results (Oct 12, job 861555, all 153 windows, ~8 min).** This run used SHAPE-style restraints
+(`-sh`) on the A/C DMS reactivities, because `partition` in RNAstructure 6.5 (`rnastruct` env) has
+no DMS option (`partition -h` lists none; `Fold` has `-dms` and `-dmsnt`).
 
 | Fold | CM hit (n=54) median | No hit (n=99) median | Mann-Whitney p |
 |---|---|---|---|
@@ -649,6 +654,12 @@ How to read entropy: it is low whenever a position's state is certain, whether t
   between possible partners. The starting expectation of a positive correlation was wrong for the
   reason above.
 
+Caveat on the comparison itself: every window here is an Xrn1 stall site. "No CM hit" means no
+*known* xrRNA class, not "not an xrRNA", so CM hit vs no hit is a comparison within hits (known vs
+unknown classes) and need not differ. The question that matters is stall windows vs background:
+(a) the rest of the same RNAs, and (b) library RNAs that were *not* Xrn1 hits. 06c can't answer
+either, because it folds only the windows. Step 07 (SuperFold, whole RNAs) is set up for both.
+
 Possible reasons CM hits score higher (not yet tested):
 1. `partition` cannot model pseudoknots. The xrRNA fold depends on one, so its ensemble may
    spread over partial folds.
@@ -660,36 +671,46 @@ Possible reasons CM hits score higher (not yet tested):
 Note: entropy uses the pairs `ProbabilityPlot -t` writes out. If it leaves out very low-probability
 pairs, entropy is slightly underestimated, but equally for all windows.
 
-## 06d. Figures (R, on your laptop)
+## 06d. Figures (R Markdown, on your laptop)
 
 All step 06 figures are drawn in R from the tables written by 06, 06b and 06c, so they can be
-redrawn or restyled without rerunning the analysis. This runs **locally**: download the input tables
-from the cluster first, then run R. Each figure is written as `.svg` and `.pdf` into a `figures/`
-folder inside each step's folder.
+redrawn or restyled without rerunning the analysis. This runs **locally**, in one R Markdown file:
+open `workflows/06d_figures.Rmd` in RStudio and click **Knit**. Knitting:
+1. downloads the input tables from the cluster (it runs `scripts/06d_fetch_inputs.sh` for you),
+2. draws every figure, saved as `.svg` and `.pdf` in a `figures/` folder inside each step folder,
+3. writes the report `workflows/06d_figures.html`: input checklist, each figure, and the statistics
+   tables behind them (window vs rest of RNA, CM-class and taxon similarity, entropy CM vs none).
+   Code is folded in; click "Code" to show it. The report shows the saved .svg files.
 
-**Files you need on your laptop** (both in `DMS/scripts/` in git; clone or copy them):
-`06d_fetch_inputs.sh` and `06d_plots.R`.
+**Files on your laptop**, in the same layout as the DMS repo, under
+`~/Desktop/viromelib/figures/viromelib_DMS/`:
+- `workflows/06d_figures.Rmd`
+- `scripts/06d_fetch_inputs.sh` (the Rmd calls it from `../scripts/`)
 
-**One-time R setup** (R >= 4.0; in R or RStudio):
+**One-time setup:**
+- R packages (R >= 4.0; in R or RStudio):
+  ```r
+  install.packages(c("ggplot2", "svglite", "rmarkdown", "knitr"))
+  ```
+- An SSH key from your Mac to the cluster, so the download can log in without a password (Knit
+  can't type one). Test in Terminal: `ssh jgg2144@hpc.c2b2.columbia.edu "echo ok"` should print
+  `ok` without asking for a password. If it asks, run once:
+  `ssh-copy-id jgg2144@hpc.c2b2.columbia.edu`
 
-```r
-install.packages(c("ggplot2", "svglite"))
-```
+**Options** (the `params:` block at the top of the .Rmd):
 
-**1. Download the inputs** (after 06c has finished; needs `rsync`, standard on macOS/Linux):
+| Param | Default | Meaning |
+|---|---|---|
+| `vis` | `~/Desktop/viromelib/figures/viromelib_DMS/260903-260930/md2000` | local results folder |
+| `fetch` | `true` | download/refresh the tables first; `false` = use what's already on disk |
+| `host` | `jgg2144@hpc.c2b2.columbia.edu` | cluster address |
 
-```bash
-bash 06d_fetch_inputs.sh
-```
+If the download fails (e.g. no SSH key yet), knitting stops with the reason. Then either set up the
+key, or run `bash scripts/06d_fetch_inputs.sh` in Terminal (it can ask for your password) and knit
+with `fetch: false`.
 
-With no arguments it downloads from `jgg2144@hpc.c2b2.columbia.edu` (the address you `ssh` to from
-your Mac) into `~/Desktop/viromelib/figures/viromelib_DMS/260903-260930/md2000`. Give a different
-address or folder as the first and second arguments. It asks for your cluster password (or uses your
-SSH key) like a normal `ssh` login.
-Instead of the script, you can also download the files by hand (e.g. Cyberduck, FileZilla), as long
-as they end up in the same subfolders.
-
-It downloads only these tables (~300 KB in total), keeping the folder layout:
+The tables it downloads (~300 KB in total), keeping the folder layout, all under
+`$DMSROOT/work/06_analysis/virome/260903-260930/md2000/` on the cluster:
 
 | Folder | Files |
 |---|---|
@@ -697,17 +718,10 @@ It downloads only these tables (~300 KB in total), keeping the folder layout:
 | `stall_windows/` | `window_features.tsv`, `window_vs_outside.tsv`, `window_clusters.tsv`, `landscapes.tsv`, `cm_similarity.tsv`, `taxon_similarity.tsv` |
 | `entropy/` (and `entropy_test/` if present) | `entropy_windows.tsv`, `entropy_cm_vs_none.tsv` |
 
-plus each folder's `run_info.txt`. If you'd rather copy by hand, these are the files to get, all
-under `$DMSROOT/work/06_analysis/virome/260903-260930/md2000/`.
+plus each folder's `run_info.txt`. A report section is skipped (and marked) if any of its files is
+missing. If `entropy/` is absent, `entropy_test/` is used.
 
-**2. Draw the figures:**
-
-```bash
-Rscript 06d_plots.R ~/Desktop/viromelib/figures/viromelib_DMS/260903-260930/md2000
-```
-
-It plots whichever of `clusters/`, `stall_windows/`, `entropy/` (or `entropy_test/`) are complete,
-and names any missing input file.
+Figures:
 
 | Folder | Figures | From |
 |---|---|---|
@@ -718,20 +732,20 @@ and names any missing input file.
 | | `taxon_landscapes` | + `taxon_similarity.tsv` |
 | `entropy/figures/` | `entropy_by_cm`, `entropy_vs_reactivity` | `entropy_windows.tsv`, `entropy_cm_vs_none.tsv` |
 
-Colors are fixed per CM class and per cluster (defined at the top of `06d_plots.R`), so the same
+Colors are fixed per CM class and per cluster (defined in the setup chunk of `06d_figures.Rmd`), so the same
 class has the same color in every figure.
 
 ## 07. SuperFold (in progress)
 
 Why: 06c folds only the stall window ±20 nt, cannot model pseudoknots, and scores entropy alone.
 SuperFold (Weeks lab; Smola et al. 2015, Nat Protoc) is the standard SHAPE-MaP approach. It folds
-the whole RNA with the reactivity data (RNAstructure `partition`/`Fold`, with ShapeKnots for
-pseudoknots), computes per-nt Shannon entropy, and reports low-reactivity/low-entropy regions.
+the whole RNA with the reactivity data (RNAstructure `partition`/`Fold`), computes per-nt Shannon entropy, and reports low-reactivity/low-entropy regions.
 Each library RNA is a short tile (~300-550 nt), so each is folded whole. SuperFold is configured
-here as its own conda env, separate from RNAvigate.
+here as its own conda env, separate from RNAvigate. Note: SuperFold itself does not predict
+pseudoknots (see below).
 
 **1. One-time setup** (login node). SuperFold needs Python 2.7 and matplotlib, and the RNAstructure
-programs on `PATH`; it reuses the `rnastruct` env's programs and data tables.
+programs on `PATH` plus `DATAPATH`.
 
 ```bash
 cd /groups/as6282_gp/scratch_bkup/jgg2144
@@ -742,16 +756,74 @@ RS=$(conda env list | awk '$1=="rnastruct"{print $NF}')
 ls $RS/bin | grep -i -E '^(partition|fold|shapeknots|probabilityplot)$'   # which RNAstructure programs exist
 conda activate superfold
 export PATH=$RS/bin:$PATH DATAPATH=$RS/share/rnastructure/data_tables
-python Superfold/SuperFold.py --help > Superfold_help.txt 2>&1; cat Superfold_help.txt
+ls Superfold                                     # the script name (case matters)
+python Superfold/Superfold.py --help > Superfold_help.txt 2>&1; cat Superfold_help.txt
 ```
 
-**2. Inputs, run, and window summary:** scripts to follow once the setup output is checked
-(SuperFold's options for DMS restraints and window sizes are read from its `--help`). Plan:
-- one `.map` per RNA from the md2000 profiles, A/C reactivities only at >=2,000 reads, G/U and
-  low-depth positions set to -999 (same restraints as 06c)
+**Setup result (Oct 12).** The `superfold` env works. SuperFold is at
+`/groups/as6282_gp/scratch_bkup/jgg2144/Superfold` (outside the DMS repo); the script is
+`Superfold/Superfold.py`. Notes from `--help` and its source:
+- `--DMS` is for profiles from ShapeMapper **with `--dms`**. It passes `-dmsnt` to RNAstructure
+  `partition`/`Fold` (nucleotide-specific DMS restraints, all four bases). Without `--DMS` it uses
+  SHAPE restraints (`-sh`, slope 1.8, intercept -0.6).
+- RNAstructure to use: the `rnastruct` conda env, **version 6.5** (June 2024). Its `Fold` has `-dms`
+  and `-dmsnt`; its `partition -h` lists no DMS option, so whether `partition` accepts `-dmsnt` is
+  tested before running SuperFold `--DMS` (test below). The build in `~/tools/RNAstructure` is **5.8.1** (2016), too old (no DMS options), and
+  should not be used.
+- RNAstructure is found via `PATH` and `DATAPATH` (`Fold`, `partition`, `ProbabilityPlot`).
+- SuperFold does **not** predict pseudoknots itself (no ShapeKnots call); it only adds pairs given in
+  `--pkRegion`. Pseudoknots would be a separate ShapeKnots run.
+- RNAs shorter than ~1,400 nt are folded as one window, so each library tile is folded whole.
+- Use `--noPVclient` on the cluster (otherwise it tries to draw structures through a web service).
+- Outputs, in `results/`: `shannon_<name>.txt` (per-nt entropy), `merged_<name>.dp` (pair
+  probabilities), `merged_<name>.ct` (structure), `shannonShape_<name>.pdf`, `arcPlot_<name>.pdf`,
+  and the low-SHAPE/low-entropy regions (51-nt median windows, both below their medians, >=40 nt)
+  in the log and `regions/`.
+
+**Profiles for SuperFold (decided Oct 12):** SuperFold `--DMS` expects ShapeMapper `--dms`
+normalization (A/C and G/U normalized separately), and the md2000 profiles were run without it. So
+the pooled md2000 run is repeated with `--dms`, reusing the triage outputs:
+
+```bash
+cd /groups/as6282_gp/scratch_bkup/jgg2144/xrRNASHAPE/DMS
+sbatch scripts/dms_virome_pooled_md2000_dmsmode.sbatch
+```
+Output: `work/04_shapemapper/virome/260903-260930/virome_Xrn1passing_260903-260930_md2000_dmsmode`.
+
+**Check before relying on `--DMS`:** does RNAstructure 6.5 `partition` accept `-dmsnt`? (SuperFold
+passes it to both `partition` and `Fold`.) Quick test on a toy RNA:
+```bash
+source /apps/ohpc/pub/apps/conda/3/etc/profile.d/conda.sh; conda activate superfold
+RS=$(conda env list | awk '$1=="rnastruct"{print $NF}')
+export PATH=$RS/bin:$PATH DATAPATH=$RS/share/rnastructure/data_tables
+cd $(mktemp -d)
+printf ';\ntest\nGGGGAAACCCCAAAAGGGGAAACCCC1\n' > t.seq
+printf '5 1.5\n6 1.2\n7 0.9\n' > t.shape
+partition t.seq t.pfs -dmsnt t.shape && echo PARTITION_DMSNT_OK
+Fold t.seq t.ct -dmsnt t.shape && echo FOLD_DMSNT_OK
+```
+
+Result with RNAstructure 6.5 (Oct 12): `Fold` accepts `-dmsnt`; `partition` prints
+**"Flag -dmsnt does not exist."** but still exits 0 (so the `&& echo OK` is misleading; read the
+message). With 6.5, SuperFold `--DMS` would therefore not apply the DMS data in `partition`, which is
+the step that gives the pair probabilities and entropy. Next: test RNAstructure 6.6 (bioconda) in
+its own env, `rnastruct66`:
+```bash
+conda create -n rnastruct66 -c bioconda -c conda-forge rnastructure=6.6
+RS66=$(conda env list | awk '$1=="rnastruct66"{print $NF}')
+$RS66/bin/partition -v
+$RS66/bin/partition -h 2>&1 | grep -i dms
+```
+
+**2. Inputs, run, and window summary:** scripts to follow. Plan:
+- one `.map` per RNA from the md2000 profiles at >=2,000 reads (low-depth positions -999)
 - SuperFold on each RNA as an sbatch job
-- per stall window: mean entropy, mean reactivity, and overlap with SuperFold's
-  low-reactivity/low-entropy regions, by CM class
+- main comparison, all stall windows (XR hits, with or without a CM hit) vs background:
+  1. the rest of the same RNA (paired), and
+  2. library RNAs not reported as Xrn1 hits. These have no profiles yet: step 05 kept only reads on
+     passing features. Needs a ShapeMapper run on non-passing features from the same triage reads.
+- per window: mean entropy, mean reactivity, overlap with SuperFold's low-reactivity/low-entropy
+  regions; CM class (known class vs none) as a secondary split only
 
 ---
 
@@ -808,14 +880,22 @@ Things learned on the 260903 run:
   `work/05_fold` (earlier folding work) is unrelated to step 06 and stays as it is.
 - **Oct 12: figures moved to the laptop.** R is not used on the cluster at all.
   `06_run_all.sh` runs 06 and 06b, submits 06c, then prints the two laptop commands
-  (`06d_fetch_inputs.sh`, `06d_plots.R`). An older copy of `06_run_all.sh` still called R in a
+  (`06d_fetch_inputs.sh`, then the R figures). An older copy of `06_run_all.sh` still called R in a
   conda env `rplots` and failed with `EnvironmentNameNotFound: rplots` (06 and 06b had already
   finished; 06c was not submitted). Fix: use the current `06_run_all.sh` from git. Check with
   `grep -n rplots scripts/*.sh scripts/*.sbatch`, which should print nothing.
-- **Oct 12: laptop layout.** Scripts in `~/Desktop/viromelib/figures/viromelib_DMS/scripts/`
-  (`06d_fetch_inputs.sh`, `06d_plots.R`); downloaded tables and figures in
+- **Oct 12: laptop layout.** Files in `~/Desktop/viromelib/figures/viromelib_DMS/`
+  (`scripts/06d_fetch_inputs.sh`, `workflows/06d_figures.Rmd`); downloaded tables and figures in
   `~/Desktop/viromelib/figures/viromelib_DMS/260903-260930/md2000/`.
 - **Oct 12: runs.** 06 + 06b with `06_run_all.sh test`: same results as before (134 RNAs in the
   working set, 153 of 228 stall windows kept). 06c test job 860383 OK (see 06c). 06c full run:
   `sbatch scripts/06c_shannon_entropy.sbatch` (job 861555, ~8 min, all 153 windows; results in 06c).
-
+- **Oct 12: figures are now an R Markdown report.** `06d_plots.R` was replaced by
+  `workflows/06d_figures.Rmd` (R Markdown lives in `workflows/`, scripts in `scripts/`): the same
+  figures (.svg + .pdf), plus an HTML report with the statistics tables. Knitting also downloads the
+  tables (it calls `scripts/06d_fetch_inputs.sh`), so no Terminal step is needed. Delete
+  `06d_plots.R` from `scripts/` (`git rm scripts/06d_plots.R`).
+- **Oct 12: RNAstructure versions.** `rnastruct` conda env = 6.5 (June 2024): `Fold` has `-dms` and
+  `-dmsnt`, `partition` has neither (so 06c correctly used SHAPE-style restraints).
+  `~/tools/RNAstructure` = 5.8.1 (2016), too old, don't use. Tested: 6.5 `partition` rejects
+  `-dmsnt` ("Flag -dmsnt does not exist", exit code 0), `Fold` accepts it. Testing 6.6 next (step 07).

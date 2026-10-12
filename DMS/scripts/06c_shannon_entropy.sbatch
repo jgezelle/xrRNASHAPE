@@ -30,7 +30,9 @@ export DATAPATH=$RS_PREFIX/share/rnastructure/data_tables
 [[ -d $DATAPATH ]] || { echo "RNAstructure data tables not found at $DATAPATH" >&2; exit 1; }
 
 # use -dms if this RNAstructure's partition supports it, otherwise -sh (as in the ShapeKnots folds)
-if "$RS_PREFIX/bin/partition" -h 2>&1 | grep -qi -- '-dms'; then RESTRAINT=dms; else RESTRAINT=shape; fi
+# (RNAstructure 6.5 partition has no -dms, so this picks shape; Fold and ShapeKnots do have -dms)
+PART_HELP=$("$RS_PREFIX/bin/partition" -h 2>&1 || true)
+if grep -qi -- '-dms' <<<"$PART_HELP"; then RESTRAINT=dms; else RESTRAINT=shape; fi
 echo "RNAstructure: $RS_PREFIX   DATAPATH: $DATAPATH   restraint: $RESTRAINT"
 
 [[ -s $WINDOWS ]] || { echo "Missing $WINDOWS - run step 06b first" >&2; exit 1; }
