@@ -4,7 +4,7 @@
 #
 # Usage:
 #   bash 06d_fetch_inputs.sh <user@cluster-login-host> [local folder]
-#   e.g. bash 06d_fetch_inputs.sh jgg2144@<cluster-login-host> ~/dms_figures/260903-260930_md2000
+#   e.g. bash 06d_fetch_inputs.sh jgg2144@<cluster-login-host> ~/Desktop/viromelib/figures/viromelib_DMS/260903-260930/md2000
 #
 # Downloads (~300 KB in total):
 #   clusters/       pca_scores.tsv pca_loadings.tsv pca_variance.tsv features_zscored.tsv
@@ -16,8 +16,8 @@
 set -euo pipefail
 
 HOST=${1:?usage: bash 06d_fetch_inputs.sh <user@cluster-login-host> [local folder]}
-VIS=/groups/as6282_gp/scratch_bkup/jgg2144/xrRNASHAPE/DMS/work/05_data_vis/virome/260903-260930_md2000
-LOCAL=${2:-$HOME/dms_figures/260903-260930_md2000}
+VIS=/groups/as6282_gp/scratch_bkup/jgg2144/xrRNASHAPE/DMS/work/06_analysis/virome/260903-260930/md2000
+LOCAL=${2:-$HOME/Desktop/viromelib/figures/viromelib_DMS/260903-260930/md2000}
 mkdir -p "$LOCAL"
 
 rsync -av --prune-empty-dirs \

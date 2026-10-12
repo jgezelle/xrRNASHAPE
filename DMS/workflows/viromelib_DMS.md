@@ -1,6 +1,6 @@
 # DMS-MaP of the virome library
 
-Draft 1, Oct 7, 2026. Updated as the pipeline runs.
+Draft 1, Oct 7, 2026. Last updated Oct 12, 2026 (see "Changes" at the end).
 
 The work is split across two repos:
 
@@ -22,7 +22,7 @@ The work is split across two repos:
     - `06c_shannon_entropy.sbatch`: runs step 06c
     - `06d_fetch_inputs.sh`, `06d_plots.R`: step 06d, figures, run on your laptop (.svg + .pdf)
     - `06_run_all.sh`: runs the cluster part of step 06 (06, 06b, 06c) with one command
-  - `work/01_raw` (links made by step 03) through `work/04_shapemapper`; step 06 output in `work/05_data_vis`
+  - `work/01_raw` (links made by step 03) through `work/04_shapemapper`; step 06 output in `work/06_analysis` (layout in step 06)
 
 Step 03 is the handoff between them: it links the DMS samples into `DMS/work/01_raw`.
 
@@ -319,9 +319,31 @@ name in `06c_shannon_entropy.sbatch`.
 **Then on your laptop**, once 06c has finished (see 06d):
 
 ```bash
-bash 06d_fetch_inputs.sh <user@cluster-login-host> ~/dms_figures/260903-260930_md2000
-Rscript 06d_plots.R ~/dms_figures/260903-260930_md2000
+bash 06d_fetch_inputs.sh <user@cluster-login-host> ~/Desktop/viromelib/figures/viromelib_DMS/260903-260930/md2000
+Rscript 06d_plots.R ~/Desktop/viromelib/figures/viromelib_DMS/260903-260930/md2000
 ```
+
+**Where the results go.** Step 06 has its own folder, mirroring step 04 (input dates, then the
+ShapeMapper depth cutoff):
+
+```
+DMS/work/
+├── 04_shapemapper/virome/260903-260930/virome_Xrn1passing_260903-260930_md2000/   <- input profiles (05b)
+└── 06_analysis/virome/260903-260930/md2000/
+    ├── clusters/        06   whole-RNA clustering
+    ├── stall_windows/   06b  stall-site windows
+    ├── entropy_test/    06c  test run (3 windows)
+    ├── entropy/         06c  all windows
+    └── 06_clusters.log, 06b_stall_windows.log
+```
+
+On the laptop, 06d keeps the same layout under
+`~/Desktop/viromelib/figures/viromelib_DMS/260903-260930/md2000/`, with a `figures/` folder added
+inside each step folder.
+
+If you rerun with other profiles (another date or depth cutoff), change `PROF` and `VIS` at the top
+of `06_run_all.sh`, `PROFILES` and `VIS` in `06c_shannon_entropy.sbatch`, and `VIS` in
+`06d_fetch_inputs.sh`, following the same `<dates>/md<depth>` pattern.
 
 The same steps by hand:
 
@@ -329,7 +351,7 @@ The same steps by hand:
 cd /groups/as6282_gp/scratch_bkup/jgg2144/xrRNASHAPE/DMS
 conda activate viromelib
 PROF=work/04_shapemapper/virome/260903-260930/virome_Xrn1passing_260903-260930_md2000
-VIS=work/05_data_vis/virome/260903-260930_md2000
+VIS=work/06_analysis/virome/260903-260930/md2000
 
 python3 scripts/06_cluster_profiles.py --profiles $PROF --out $VIS/clusters            # 06: whole RNAs
 python3 scripts/06b_stall_windows.py --profiles $PROF \
@@ -353,7 +375,7 @@ cd /groups/as6282_gp/scratch_bkup/jgg2144/xrRNASHAPE/DMS
 conda activate viromelib
 python3 scripts/06_cluster_profiles.py \
   --profiles work/04_shapemapper/virome/260903-260930/virome_Xrn1passing_260903-260930_md2000 \
-  --out work/05_data_vis/virome/260903-260930_md2000/clusters
+  --out work/06_analysis/virome/260903-260930/md2000/clusters
 ```
 
 How it works:
@@ -409,7 +431,7 @@ conda activate viromelib
 python3 scripts/06b_stall_windows.py \
   --profiles work/04_shapemapper/virome/260903-260930/virome_Xrn1passing_260903-260930_md2000 \
   --peaks data/123_peaks_annotated20260721-apply-cutoffs20260824.xlsx \
-  --out work/05_data_vis/virome/260903-260930_md2000/stall_windows
+  --out work/06_analysis/virome/260903-260930/md2000/stall_windows
 ```
 
 How it works:
@@ -531,7 +553,7 @@ set -euo pipefail
 RS_ENV=rnastruct          # name of the conda env with RNAstructure (check: conda env list)
 DMSROOT=/groups/as6282_gp/scratch_bkup/jgg2144/xrRNASHAPE/DMS
 PROFILES=$DMSROOT/work/04_shapemapper/virome/260903-260930/virome_Xrn1passing_260903-260930_md2000
-VIS=$DMSROOT/work/05_data_vis/virome/260903-260930_md2000
+VIS=$DMSROOT/work/06_analysis/virome/260903-260930/md2000
 WINDOWS=$VIS/stall_windows/windows.tsv                     # from step 06b
 LIMIT=${LIMIT:-}                                           # set via --export for a test run
 OUT=$VIS/entropy${LIMIT:+_test}
@@ -567,9 +589,15 @@ Run it from `$DMSROOT`, test first:
 cd /groups/as6282_gp/scratch_bkup/jgg2144/xrRNASHAPE/DMS
 sbatch --export=ALL,LIMIT=3 scripts/06c_shannon_entropy.sbatch    # -> .../entropy_test
 cat dms_entropy_<jobid>.out                                         # restraint used, results
-head -5 work/05_data_vis/virome/260903-260930_md2000/entropy_test/work/*/seq.prob.txt
+head -5 work/06_analysis/virome/260903-260930/md2000/entropy_test/work/*/seq.prob.txt
 sbatch scripts/06c_shannon_entropy.sbatch                           # all windows -> .../entropy
 ```
+
+Test run, Oct 12 (job 860383, 3 windows, all fine): each window folded as stall-20 to stall+100
+(e.g. stall 62 -> nts 43-163); 59-67 positions restrained per window (A/C at >=2,000 reads); the DMS
+fold lowered mean entropy in all 3 (e.g. 0.18 -> 0.08); within-window entropy-reactivity correlation
+-0.10 to -0.47. The restraint type used (`-dms` or SHAPE) is printed on the first lines of
+`dms_entropy_<jobid>.out`.
 
 Outputs: `entropy_windows.tsv` (per window: CM class, mean/median entropy for seq and DMS folds,
 entropy-reactivity correlation), `entropy_per_nt.tsv`, `entropy_cm_vs_none.tsv`, `work/<window>/`
@@ -604,7 +632,7 @@ install.packages(c("ggplot2", "svglite"))
 **1. Download the inputs** (after 06c has finished; needs `rsync`, standard on macOS/Linux):
 
 ```bash
-bash 06d_fetch_inputs.sh <user@cluster-login-host> ~/dms_figures/260903-260930_md2000
+bash 06d_fetch_inputs.sh <user@cluster-login-host> ~/Desktop/viromelib/figures/viromelib_DMS/260903-260930/md2000
 ```
 
 It downloads only these tables (~300 KB in total), keeping the folder layout:
@@ -616,12 +644,12 @@ It downloads only these tables (~300 KB in total), keeping the folder layout:
 | `entropy/` (and `entropy_test/` if present) | `entropy_windows.tsv`, `entropy_cm_vs_none.tsv` |
 
 plus each folder's `run_info.txt`. If you'd rather copy by hand, these are the files to get, all
-under `$DMSROOT/work/05_data_vis/virome/260903-260930_md2000/`.
+under `$DMSROOT/work/06_analysis/virome/260903-260930/md2000/`.
 
 **2. Draw the figures:**
 
 ```bash
-Rscript 06d_plots.R ~/dms_figures/260903-260930_md2000
+Rscript 06d_plots.R ~/Desktop/viromelib/figures/viromelib_DMS/260903-260930/md2000
 ```
 
 It plots whichever of `clusters/`, `stall_windows/`, `entropy/` (or `entropy_test/`) are complete,
@@ -677,3 +705,31 @@ Things learned on the 260903 run:
 - ShapeMapper's whole-reference PASS/FAIL doesn't mean much for a tiled library.
 - Replicate numbers in link names changed between runs; the A-ID at the end of the name is the
   reliable ID.
+
+## Changes
+
+- **Oct 12: step 06 results folder renamed.** It was `work/05_data_vis/virome/260903-260930_md2000`.
+  That didn't match step 04's layout (dates as a folder, depth cutoff below it), and `05_data_vis`
+  wrongly suggested figures only, when step 06 mostly writes analysis tables. It's now
+  `work/06_analysis/virome/260903-260930/md2000` (layout in step 06). All scripts and this doc use
+  the new path. Results made before the change (06, 06b, 06c test) were moved once, before the 06c full run:
+  ```bash
+  cd /groups/as6282_gp/scratch_bkup/jgg2144/xrRNASHAPE/DMS
+  mkdir -p work/06_analysis/virome/260903-260930
+  mv work/05_data_vis/virome/260903-260930_md2000 work/06_analysis/virome/260903-260930/md2000
+  rmdir work/05_data_vis/virome 2>/dev/null; rmdir work/05_data_vis 2>/dev/null   # only if now empty
+  ```
+  `work/05_fold` (earlier folding work) is unrelated to step 06 and stays as it is.
+- **Oct 12: figures moved to the laptop.** R is not used on the cluster at all.
+  `06_run_all.sh` runs 06 and 06b, submits 06c, then prints the two laptop commands
+  (`06d_fetch_inputs.sh`, `06d_plots.R`). An older copy of `06_run_all.sh` still called R in a
+  conda env `rplots` and failed with `EnvironmentNameNotFound: rplots` (06 and 06b had already
+  finished; 06c was not submitted). Fix: use the current `06_run_all.sh` from git. Check with
+  `grep -n rplots scripts/*.sh scripts/*.sbatch`, which should print nothing.
+- **Oct 12: laptop layout.** Scripts in `~/Desktop/viromelib/figures/viromelib_DMS/scripts/`
+  (`06d_fetch_inputs.sh`, `06d_plots.R`); downloaded tables and figures in
+  `~/Desktop/viromelib/figures/viromelib_DMS/260903-260930/md2000/`.
+- **Oct 12: runs.** 06 + 06b with `06_run_all.sh test`: same results as before (134 RNAs in the
+  working set, 153 of 228 stall windows kept). 06c test job 860383 OK (see 06c). 06c full run:
+  `sbatch scripts/06c_shannon_entropy.sbatch` (job ID: ______).
+

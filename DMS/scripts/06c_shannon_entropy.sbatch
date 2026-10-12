@@ -16,7 +16,7 @@ set -euo pipefail
 RS_ENV=rnastruct          # name of the conda env with RNAstructure (check: conda env list)
 DMSROOT=/groups/as6282_gp/scratch_bkup/jgg2144/xrRNASHAPE/DMS
 PROFILES=$DMSROOT/work/04_shapemapper/virome/260903-260930/virome_Xrn1passing_260903-260930_md2000
-VIS=$DMSROOT/work/05_data_vis/virome/260903-260930_md2000
+VIS=$DMSROOT/work/06_analysis/virome/260903-260930/md2000
 WINDOWS=$VIS/stall_windows/windows.tsv                     # from step 06b
 LIMIT=${LIMIT:-}                                           # set via --export for a test run
 OUT=$VIS/entropy${LIMIT:+_test}

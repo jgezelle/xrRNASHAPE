@@ -15,7 +15,7 @@ set -euo pipefail
 DMSROOT=/groups/as6282_gp/scratch_bkup/jgg2144/xrRNASHAPE/DMS
 PROF=$DMSROOT/work/04_shapemapper/virome/260903-260930/virome_Xrn1passing_260903-260930_md2000
 PEAKS=$DMSROOT/data/123_peaks_annotated20260721-apply-cutoffs20260824.xlsx
-VIS=$DMSROOT/work/05_data_vis/virome/260903-260930_md2000
+VIS=$DMSROOT/work/06_analysis/virome/260903-260930/md2000
 PY_ENV=viromelib          # python env (numpy, pandas, scipy, openpyxl)
 CONDA_SH=/apps/ohpc/pub/apps/conda/3/etc/profile.d/conda.sh
 
@@ -48,5 +48,5 @@ echo "Results: $VIS/{clusters,stall_windows,$ENT}"
 echo "Check:   squeue -u \$USER   (06c done when job $JID is gone; log dms_entropy_${JID}.out)"
 echo
 echo "Figures (on your laptop, once 06c has finished):"
-echo "  bash 06d_fetch_inputs.sh <user@cluster-login-host> ~/dms_figures/260903-260930_md2000"
-echo "  Rscript 06d_plots.R ~/dms_figures/260903-260930_md2000"
+echo "  bash 06d_fetch_inputs.sh <user@cluster-login-host> ~/Desktop/viromelib/figures/viromelib_DMS/260903-260930/md2000"
+echo "  Rscript 06d_plots.R ~/Desktop/viromelib/figures/viromelib_DMS/260903-260930/md2000"
