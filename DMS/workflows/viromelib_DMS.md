@@ -346,7 +346,6 @@ name in `06c_shannon_entropy.sbatch`.
 
 **Then on your laptop**, once 06c has finished (see 06d):
 
-```bash
 ```
 open workflows/06d_figures.Rmd in RStudio -> Knit   (downloads the tables, draws the figures, writes the report)
 ```
@@ -823,21 +822,35 @@ treats missing (G/U) positions as high reactivity, which can break up its region
 Outputs: `window_summary.tsv`, `window_vs_outside.tsv`, `cm_vs_none.tsv`, `per_nt.tsv`,
 `rna_summary.tsv`.
 
-**First results (Oct 12; 183 of 186 RNAs folded, 152 stall windows):**
+**Results (Oct 12; 183 of 186 RNAs folded, 152 stall windows; 07c rerun with the median metrics):**
 
-| Window vs rest of its RNA (all windows) | window | rest | p |
+| Window vs rest of its RNA | all (152) | CM hit (53) | no CM hit (99) |
 |---|---|---|---|
-| mean A/C reactivity | 0.70 | 0.83 | 1e-10 |
-| median A/C reactivity (added Oct 12, run on the md2000 reactivities) | 0.30 | 0.53 | 2e-15 |
-| fraction of A/C below 0.3 (same) | 0.50 | 0.38 | 2e-13 |
-| mean Shannon entropy | 0.113 | 0.125 | 0.32 |
-| fraction in lowSS regions | 0 | 0.09 | 9e-5 (windows lower) |
+| median A/C reactivity | 0.30 vs 0.53, p 7e-16 | 0.27 vs 0.57, p 9e-6 | 0.31 vs 0.52, p 1e-11 |
+| fraction of A/C below 0.3 | 0.50 vs 0.38, p 1e-13 | 0.51 vs 0.36, p 4e-5 | 0.49 vs 0.38, p 6e-10 |
+| mean A/C reactivity | 0.70 vs 0.83, p 1e-10 | 0.70 vs 0.84, p 4e-4 | 0.72 vs 0.83, p 8e-8 |
+| mean Shannon entropy | 0.113 vs 0.125, p 0.32 | 0.134 vs 0.120, p 0.71 | 0.103 vs 0.126, p 0.17 |
+| fraction in lowSS regions | 0 vs 0.09, p 9e-5 (windows lower) | 0 vs 0.07, p 0.69 | 0.06 vs 0.10, p 2e-5 |
 
-- Stall windows are less reactive than the rest of their RNAs (as in 06b), for CM hits and
-  no-hits alike.
-  The mean understates this because a few very reactive nucleotides pull it up; the median and the
-  fraction of low-reactivity A/C show the contrast better. Window averages also mix the xrRNA's
-  stems and loops; the position-level test against the CMs (07d) is the sharper one.
+CM hit vs no CM hit windows (secondary): reactivity the same (median 0.27 vs 0.31, p 0.79;
+fraction below 0.3, 0.51 vs 0.49, p 0.76); entropy 0.134 vs 0.103 (p 0.06).
+
+- Stall windows are clearly more protected than the rest of their RNAs: median reactivity about
+  half, for CM hits and no-hits alike. The mean understates this because a few very reactive
+  nucleotides pull it up. Window averages also mix the xrRNA's stems and loops; the position-level
+  test against the CMs (07d) is the sharper one.
+- No-CM-hit windows are as protected as CM-hit windows, consistent with them being structured
+  stall sites of classes the CMs don't model.
+- SuperFold's entropy is **not** lower in the windows, and lowSS regions are rarer there. So the
+  data say "protected", while the folds don't call the windows "better defined". Likely reason: the
+  xrRNA fold is pseudoknotted and depends on long-range/tertiary contacts that partition/Fold
+  cannot represent, so the predicted ensemble stays mixed even where the data show protection.
+  Next check: does SuperFold's MFE recover the CM consensus structure in CM-hit windows
+  (`superfold_agrees` in 07_figures), and the per-class figures.
+- `frac_sf_region` (SuperFold's own regions, available for 137 RNAs) is not used for conclusions:
+  SuperFold expands its regions to whole helices, so they cover most of each RNA (median 83% of the
+  rest of the RNA).
+- 3 RNAs have no SuperFold results (e.g. `NC_020902.1_10533-11197_3UTR`); see their logs.
 
 What is measured, and where:
 - Reactivity: ShapeMapper `Norm_profile`, md2000 pooled profiles (260903 + 260930, standard mode),
