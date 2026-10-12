@@ -16,7 +16,11 @@ The work is split across two repos:
     - `dms_virome_260930_dmsmode.sbatch`: step 05 with `--dms`
     - `dms_virome_pooled.sbatch`: step 05b, 260903 + 260930
     - `dms_virome_pooled_md2000.sbatch`: step 05b with `--min-depth 2000` (working cutoff)
-  - `work/01_raw` (links made by step 03) through `work/04_shapemapper`
+    - `06_cluster_profiles.py`: step 06, clustering (whole RNA)
+    - `06b_stall_windows.py`: step 06b, the xrRNA window at each stall site
+    - `06c_shannon_entropy.py`: step 06c, Shannon entropy of the stall windows (RNAstructure)
+    - `06c_shannon_entropy.sbatch`: runs step 06c
+  - `work/01_raw` (links made by step 03) through `work/04_shapemapper`; step 06 output in `work/05_data_vis`
 
 Step 03 is the handoff between them: it links the DMS samples into `DMS/work/01_raw`.
 
@@ -292,14 +296,268 @@ sbatch scripts/dms_virome_pooled_md2000.sbatch
 tail -f dms_virome_pooled_md2000_<jobid>.out
 ```
 
-## 06. Analysis of the profiles (not started)
+## 06. Cluster the profiles
 
-- Can the hit-RNA profiles be sorted into clusters?
-- Can the Infernal CM classes be combined with reactivity clustering?
+Step 06 has three parts. The Python scripts are in `$DMSROOT/scripts/` (tracked in git), and
+each one prints its full method with `-h`. To run all of it:
+
+```bash
+cd /groups/as6282_gp/scratch_bkup/jgg2144/xrRNASHAPE/DMS
+conda activate viromelib
+PROF=work/04_shapemapper/virome/260903-260930/virome_Xrn1passing_260903-260930_md2000
+VIS=work/05_data_vis/virome/260903-260930_md2000
+
+python3 scripts/06_cluster_profiles.py --profiles $PROF --out $VIS/clusters            # 06: whole RNAs
+python3 scripts/06b_stall_windows.py --profiles $PROF \
+  --peaks data/123_peaks_annotated20260721-apply-cutoffs20260824.xlsx \
+  --out $VIS/stall_windows                                                              # 06b: stall windows
+sbatch --export=ALL,LIMIT=3 scripts/06c_shannon_entropy.sbatch                          # 06c: test
+sbatch scripts/06c_shannon_entropy.sbatch                                               # 06c: all windows
+```
+
+06 and 06b take seconds to a minute, so the login node is fine. 06c needs 06b's `windows.tsv`.
+Details for each part follow.
+
+
+Script: `$DMSROOT/scripts/06_cluster_profiles.py`. It runs in seconds, so the login node is fine.
+It needs numpy, pandas, scipy and matplotlib (check with
+`python3 -c "import numpy, pandas, scipy, matplotlib"` in the viromelib env). Run
+`python3 06_cluster_profiles.py -h` for the full description.
+
+```bash
+cd /groups/as6282_gp/scratch_bkup/jgg2144/xrRNASHAPE/DMS
+conda activate viromelib
+python3 scripts/06_cluster_profiles.py \
+  --profiles work/04_shapemapper/virome/260903-260930/virome_Xrn1passing_260903-260930_md2000 \
+  --out work/05_data_vis/virome/260903-260930_md2000/clusters
+```
+
+How it works:
+1. **Working set.** RNAs with >=50% of nucleotides at >=2,000 reads in both DMS and control
+   (`--min-depth`, `--min-frac`).
+2. **Features.** Each RNA's A/C reactivities (HQ positions) are summarized into 6 numbers. G/U are
+   left out because their signal is 5-10x weaker. The RNAs differ in sequence and length, so their
+   profiles can't be compared position by position; these features describe each RNA regardless of
+   length.
+   - `mean_rate`: mean DMS minus control mutation rate (absolute signal)
+   - `gini`: how unevenly reactivity is spread; higher = more structured (as in DMS-MaPseq)
+   - `frac_high`, `frac_low`: fraction of A/C above 0.85 / below 0.40 normalized reactivity
+   - `log2_A_over_C`: A vs C reactivity
+   - `lag1_corr`: whether reactive and protected positions come in runs along the RNA
+3. **Clustering.** Features are z-scored, then clustered hierarchically (Ward). The number of
+   clusters is the one with the best silhouette score (2-8), unless set with `--k`.
+4. **CM classes (optional).** `--cm-table rna_cm.tsv` (columns `rna`, `cm_class`) adds a CM class x
+   cluster table. Still to build from the peak spreadsheet's `.cm_hit` columns + the `.namemap.tsv`.
+
+Outputs: `working_set.tsv`, `clusters.tsv` (features + cluster for each RNA), `cluster_summary.tsv`,
+`silhouette.tsv`, `clusters_pca.png`, `clusters_heatmap.png`, `run_info.txt`.
+
+**First result (Oct 12, md2000 profiles): 134 RNAs in the working set, best k = 2, but the clusters
+are weak** (silhouette 0.29; 0.25-0.5 counts as weak). Most of the variation (PC1, 64%) is one axis:
+structured-looking (high gini, many protected A/C) vs open-looking (high signal, many reactive A/C).
+The RNAs spread along that axis rather than forming separate groups, and k = 2 just cuts it in two.
+- Cluster 1 (49 RNAs): more reactive, less structured-looking
+- Cluster 2 (85 RNAs): more protected, more structured-looking
+- Not driven by coverage (features vs fraction covered: |r| <= 0.11).
+- Partly related to length (gini vs length r = -0.28). The features average over the whole
+  reference, which often extends well past the ~70-80 nt xrRNA, so flanking sequence dilutes the
+  signal. Step 06b restricts the analysis to the region at each Xrn1 stall site.
+
+Next:
+- Within each CM family, align RNAs with Infernal `cmalign` so reactivities can be compared
+  position by position. This is the direct way to combine CM classes with reactivity.
 - Supplementary: replicate correlation. Run ShapeMapper on each m/c pair separately (r0367 V2:
-  A3455+A3469, V3: A3453+A3468; r0328 V2: A3465+A3422, V3: A3442+A3464), reusing the step 05 triage
-  outputs. Then compare reactivities between replicates for well-covered RNAs (scatter for examples,
-  correlation heatmap or per-RNA distribution overall).
+  A3455+A3469, V3: A3453+A3468; r0328 V2: A3465+A3422, V3: A3442+A3464), reusing the triage
+  outputs, and compare replicates for well-covered RNAs.
+
+## 06b. Stall-site windows
+
+Xrn1 stops at the 5' edge of an xrRNA, so the structure should sit at the mapped stall site and
+~80 nt downstream. This step takes that window for every passing stall in the peak table.
+
+Script: `$DMSROOT/scripts/06b_stall_windows.py` (about a minute; login node is fine; reading the
+.xlsx needs `openpyxl`). `-h` prints the full description.
+
+```bash
+cd /groups/as6282_gp/scratch_bkup/jgg2144/xrRNASHAPE/DMS
+conda activate viromelib
+python3 scripts/06b_stall_windows.py \
+  --profiles work/04_shapemapper/virome/260903-260930/virome_Xrn1passing_260903-260930_md2000 \
+  --peaks data/123_peaks_annotated20260721-apply-cutoffs20260824.xlsx \
+  --out work/05_data_vis/virome/260903-260930_md2000/stall_windows
+```
+
+How it works:
+1. **Stalls.** Rows with empty `fail_reasons` (271 peaks), matched to profiles by `accession`
+   (`|` -> `_`). `stall_position` is a 0-based index into the reference: profile Nucleotide =
+   `stall_position` + 1. Checked: `downstream_seq` matches the profile sequence there for all
+   peaks (3 that start at the tile edge instead also line up), so no strand flip. Stalls within
+   10 nt in the same RNA are merged (`--merge-within`); other multi-stall RNAs have stalls >= 62 nt
+   apart (likely tandem xrRNAs) and each gets its own window.
+2. **Window.** Stall to +80 nt (`--upstream 0 --downstream 80`, 81 nt). Kept if >= 70% of
+   positions have >= 2,000 reads in DMS and control (`--min-window-cov`, `--min-depth`).
+   The CM hits support this window: they start at the stall (median -1 to +3) and end 41-84 nt
+   downstream.
+3. **Window vs rest of RNA.** Same 6 features as step 06, inside the window vs outside it in the
+   same RNA (paired Wilcoxon).
+4. **Landscape.** Normalized A/C reactivity at each offset from the stall, smoothed over 5 nt
+   (`--smooth`). Windows are compared by correlation of their landscapes and clustered
+   (average linkage).
+5. **CM class.** Best (lowest E-value) Infernal hit among the window's peak rows (`*.cm_hit`
+   columns are E-values). Tested directly: are windows of one CM class more similar to each other
+   than random windows? (permutation test, `cm_similarity.tsv`; independent of the clustering).
+   Pairs of windows from the same RNA are left out, so tandem xrRNAs in one virus don't count.
+6. **Taxonomy.** The same test by viral genus and family (from the peak table's `genus`/`family`
+   columns), for the windows without a CM hit and for all windows (`taxon_similarity.tsv`, with
+   Benjamini-Hochberg q-values). 'Unannotated' is skipped; a group needs >= 3 windows from >= 2
+   RNAs. Some `genus` values are subfamilies (e.g. Comovirinae); they're used as given.
+
+Outputs: `windows.tsv` (every window, kept or not and why), `window_features.tsv`,
+`window_vs_outside.tsv/.png`, `landscapes.tsv`, `window_clusters.tsv`, `cm_vs_cluster.tsv`,
+`cm_similarity.tsv`, `taxon_similarity.tsv`, `landscape_heatmap.png`, `cluster_landscapes.png`,
+`cm_landscapes.png`, `taxon_landscapes.png`, `run_info.txt`.
+
+**Results (Oct 12, md2000 profiles):** 228 distinct stall windows in 186 RNAs; 153 windows in
+126 RNAs pass coverage. CM classes of kept windows: none 99, Class 1b 24, Class 1a 17, cl3 9, cl4 4.
+- **The stall windows look more structured than the rest of their RNA.** More protected A/C
+  (`frac_low` higher in 79% of windows, p = 1e-14), higher gini (71%, p = 2e-10), lower DMS signal
+  (p = 4e-11). This supports both the stall mapping and the DMS data.
+- **Windows of the same CM class share a reactivity pattern** (`cm_landscapes.png`):
+
+  | CM class | Windows (RNAs) | Shared-pattern p |
+  |---|---|---|
+  | Class 1b | 24 (13) | 0.0005 |
+  | cl3 | 9 (9) | 0.0005 |
+  | Class 1a | 17 (13) | 0.006 |
+  | cl4 | 4 (4) | 0.07 (too few) |
+  | none | 99 (91) | 0.29 |
+
+  Class 1b has a strongly reactive stretch ~5-9 nt after the stall; 15 of its 24 windows group
+  together in the heatmap (cluster 1, Fisher p = 1e-7). The windows without a CM hit don't
+  resemble each other, consistent with a mix of different or new structure types.
+- **Among windows without a CM hit, some genera share a pattern** (`taxon_landscapes.png`).
+  Sinaivirus is the strongest: 7 windows from 7 viruses, q = 0.006. Their sequences are no more
+  alike than random windows (rough identity ~0.46 vs ~0.42), so this looks like a conserved
+  structure with divergent sequence: a candidate xrRNA type that Infernal doesn't model.
+
+  | Genus (no-CM windows) | Windows (RNAs) | p | q |
+  |---|---|---|---|
+  | Sinaivirus | 7 (7) | 0.0005 | 0.006 |
+  | Torradovirus | 3 (3) | 0.004 | 0.02 |
+  | Pestivirus | 6 (3) | 0.01 | 0.03 |
+  | Betabotoulivirus | 3 (3) | 0.03 | 0.08 |
+  | others (7 genera) | | > 0.07 | > 0.15 |
+
+  At family level the signal mostly disappears (families are too broad), except Sinhaliviridae,
+  which is just the Sinaivirus windows. Across all windows, Polerovirus, Pegivirus and Flaviviridae
+  also share patterns, largely through their CM-hit windows.
+- **No clear clusters overall** (best silhouette 0.13). The clusters order the heatmap; the
+  CM-class test above is the result to rely on.
+
+Next:
+- Sinaivirus (and Torradovirus, Pestivirus) no-CM windows: align them (e.g. LocARNA, or a
+  structure-aware alignment guided by the DMS data) and check for covariation. That is the step
+  toward a new CM.
+- Look at the no-CM-hit windows that group near a CM class in the heatmap: candidates for that
+  structure type without a CM hit.
+- Within each CM class, align windows with `cmalign` for an exact position-by-position comparison.
+- Optionally widen the window (e.g. `--downstream 90`): Class 1b hits reach ~84 nt.
+
+## 06c. Shannon entropy of the stall windows
+
+Question: are the windows with a CM hit more confidently folded than the windows without one?
+Shannon entropy per nucleotide, S_i = -sum_j p_ij log10 p_ij (Siegfried et al. 2014), measures how
+spread out a nucleotide's pairing options are across the folding ensemble. Low entropy = one
+well-defined pairing state. Low reactivity + low entropy = a confidently folded region.
+
+Script: `$DMSROOT/scripts/06c_shannon_entropy.py`. Input: the kept windows from 06b
+(`windows.tsv`). For each window it folds the window plus 20 nt on each side (`--flank`) with
+RNAstructure `partition` twice, first sequence-only and then with the DMS reactivities as
+restraints. Restraints are A/C normalized reactivity at >= 2,000 reads, and -999 everywhere else.
+`ProbabilityPlot -t` gives the pair probabilities, and entropy is averaged over the window (the
+flank is not counted). It then compares CM-hit and no-hit windows (Mann-Whitney), and correlates
+entropy with reactivity inside each window.
+
+**Not yet run on real data.** The workflow and the entropy math were tested with stand-in
+programs, since RNAstructure isn't available outside the cluster. So run the 3-window test first.
+
+Runs as an sbatch job. Python runs in the viromelib env (pandas, scipy, matplotlib);
+`partition` and `ProbabilityPlot` come from the RNAstructure env (`RS_ENV`, check the name with
+`conda env list`). The job uses `-dms` if this RNAstructure's `partition` supports it, otherwise
+`-sh`; the log says which. Saved as `$DMSROOT/scripts/06c_shannon_entropy.sbatch`:
+
+```bash
+#!/usr/bin/env bash
+#SBATCH --job-name=dms_entropy
+#SBATCH --output=dms_entropy_%j.out
+#SBATCH --error=dms_entropy_%j.err
+#SBATCH --time=02:00:00
+#SBATCH --cpus-per-task=8
+#SBATCH --mem=16G
+#SBATCH --partition=cpu
+# Step 06c: Shannon entropy of the stall windows (scripts/06c_shannon_entropy.py).
+# Python runs in the viromelib env; partition/ProbabilityPlot come from the RNAstructure env.
+# Submit from $DMSROOT:
+#   test, 3 windows:  sbatch --export=ALL,LIMIT=3 scripts/06c_shannon_entropy.sbatch
+#   all windows:      sbatch scripts/06c_shannon_entropy.sbatch
+set -euo pipefail
+
+RS_ENV=rnastruct          # name of the conda env with RNAstructure (check: conda env list)
+DMSROOT=/groups/as6282_gp/scratch_bkup/jgg2144/xrRNASHAPE/DMS
+PROFILES=$DMSROOT/work/04_shapemapper/virome/260903-260930/virome_Xrn1passing_260903-260930_md2000
+VIS=$DMSROOT/work/05_data_vis/virome/260903-260930_md2000
+WINDOWS=$VIS/stall_windows/windows.tsv                     # from step 06b
+LIMIT=${LIMIT:-}                                           # set via --export for a test run
+OUT=$VIS/entropy${LIMIT:+_test}
+
+source /apps/ohpc/pub/apps/conda/3/etc/profile.d/conda.sh
+
+# RNAstructure env: location, programs, data tables
+RS_PREFIX=$(conda env list | awk -v e="$RS_ENV" '$1 == e {print $NF}')
+[[ -n $RS_PREFIX && -x $RS_PREFIX/bin/partition ]] || { echo "partition not found in conda env '$RS_ENV'" >&2; exit 1; }
+export DATAPATH=$RS_PREFIX/share/rnastructure/data_tables
+[[ -d $DATAPATH ]] || { echo "RNAstructure data tables not found at $DATAPATH" >&2; exit 1; }
+
+# use -dms if this RNAstructure's partition supports it, otherwise -sh (as in the ShapeKnots folds)
+if "$RS_PREFIX/bin/partition" -h 2>&1 | grep -qi -- '-dms'; then RESTRAINT=dms; else RESTRAINT=shape; fi
+echo "RNAstructure: $RS_PREFIX   DATAPATH: $DATAPATH   restraint: $RESTRAINT"
+
+[[ -s $WINDOWS ]] || { echo "Missing $WINDOWS - run step 06b first" >&2; exit 1; }
+
+conda activate viromelib
+python3 "$DMSROOT/scripts/06c_shannon_entropy.py" \
+  --profiles "$PROFILES" \
+  --windows "$WINDOWS" \
+  --out "$OUT" \
+  --rnastructure-bin "$RS_PREFIX/bin" \
+  --restraint "$RESTRAINT" \
+  --threads "$SLURM_CPUS_PER_TASK" \
+  ${LIMIT:+--limit "$LIMIT"}
+```
+
+Run it from `$DMSROOT`, test first:
+
+```bash
+cd /groups/as6282_gp/scratch_bkup/jgg2144/xrRNASHAPE/DMS
+sbatch --export=ALL,LIMIT=3 scripts/06c_shannon_entropy.sbatch    # -> .../entropy_test
+cat dms_entropy_<jobid>.out                                         # restraint used, results
+head -5 work/05_data_vis/virome/260903-260930_md2000/entropy_test/work/*/seq.prob.txt
+sbatch scripts/06c_shannon_entropy.sbatch                           # all windows -> .../entropy
+```
+
+Outputs: `entropy_windows.tsv` (per window: CM class, mean/median entropy for seq and DMS folds,
+entropy-reactivity correlation), `entropy_per_nt.tsv`, `entropy_cm_vs_none.tsv`, `entropy_by_cm.png`,
+`entropy_vs_reactivity.png`, `work/<window>/` (inputs, pair probabilities, RNAstructure log),
+`run_info.txt`.
+
+What to look for:
+- CM-hit windows with lower entropy than no-hit windows, more clearly in the DMS fold.
+- DMS restraints lowering entropy overall: the data narrows the ensemble.
+- Within windows, positive entropy-reactivity correlation (protected = confidently paired).
+- No-hit windows with low reactivity and low entropy: candidate new xrRNA structures.
+
+Note: entropy uses the pairs `ProbabilityPlot -t` writes out. If it leaves out very low-probability
+pairs, entropy is slightly underestimated, but equally for all windows.
 
 ---
 
