@@ -13,7 +13,7 @@ pseudo-energy) mode.
 Outputs in --out:
     maps/<rna>.map      one per RNA (RNA name = ShapeMapper target name)
     rnas.txt            list of RNA names, one per line (the sbatch array reads this)
-    maps_summary.tsv    per RNA: length, n restrained A/C, fraction restrained
+    maps_summary.tsv    per RNA: length, n restrained, n of the chosen bases, fraction restrained
 
 Usage:
     python3 07a_make_maps.py --profiles <ShapeMapper output folder> --out <07 folder>
@@ -58,8 +58,8 @@ def main():
             for n, r, e, b in zip(p.Nucleotide, react, err, seq):
                 fh.write(f"{n}\t{r:.4f}\t{e:.4f}\t{b}\n")
         n_ac = int(seq.isin(list(args.bases)).sum())
-        rows.append(dict(rna=rna, length=len(p), n_restrained=int(ok.sum()), n_AC=n_ac,
-                         frac_AC_restrained=round(ok.sum() / max(n_ac, 1), 3)))
+        rows.append(dict(rna=rna, length=len(p), n_restrained=int(ok.sum()), n_bases=n_ac,
+                         frac_restrained=round(ok.sum() / max(n_ac, 1), 3)))
 
     S = pd.DataFrame(rows)
     S.to_csv(os.path.join(args.out, "maps_summary.tsv"), sep="\t", index=False)
@@ -68,7 +68,7 @@ def main():
         for k, v in vars(args).items():
             fh.write(f"{k}\t{v}\n")
     print(f"{len(S)} .map files in {args.out}/maps (bases {args.bases}, depth >= {args.min_depth}); "
-          f"median {S.frac_AC_restrained.median():.0%} of A/C restrained, lengths {S.length.min()}-{S.length.max()} nt")
+          f"median {S.frac_restrained.median():.0%} of {'/'.join(args.bases)} positions restrained, lengths {S.length.min()}-{S.length.max()} nt")
 
 
 if __name__ == "__main__":

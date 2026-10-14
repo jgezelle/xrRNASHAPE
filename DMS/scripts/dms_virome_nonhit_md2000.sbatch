@@ -4,16 +4,18 @@
 #SBATCH --error=logs/dms_virome_nonhit_%A_%a.err
 #SBATCH --time=12:00:00
 #SBATCH --cpus-per-task=8
-#SBATCH --mem=96G          # passing pooled run peaked at 60.7G; each chunk has ~1.5x those reads
+#SBATCH --mem=64G          # passing pooled run (186 targets) peaked at 60.7G
 #SBATCH --partition=cpu
-#SBATCH --array=1-4
+#SBATCH --array=1-16%6     # 6 at a time: each task reads all 16 trimmed FASTQ pairs
 # Step 05c: ShapeMapper profiles for the NON-HIT library features (background for step 07),
 # pooled 260903 + 260930, --min-depth 2000 - the same settings as the passing features (05b md2000).
-# One array task per chunk of ~640 features (chunks made by scripts/05c_make_nonhit_targets.py).
+# One array task per chunk of ~160 features (chunks made by scripts/05c_make_nonhit_targets.py).
+# Chunks of ~640 failed in ShapeMapper with 'OSError: Argument list too long' (job 944146).
 # Reads come from the existing triage BAMs (all reads aligned to the full library), so nothing is
 # re-aligned: reads on the chunk's features are pulled from the trimmed FASTQs, then ShapeMapper runs.
 # Submit from $DMSROOT:   mkdir -p logs; sbatch scripts/dms_virome_nonhit_md2000.sbatch
 # Test one chunk:         sbatch --array=1 scripts/dms_virome_nonhit_md2000.sbatch
+# Then the rest:          sbatch --array=2-16%6 scripts/dms_virome_nonhit_md2000.sbatch
 set -euo pipefail
 shopt -s nullglob
 

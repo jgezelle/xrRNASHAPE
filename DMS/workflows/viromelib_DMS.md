@@ -347,8 +347,10 @@ library alone, vs 120 and 104 of the passing features. Pooling 8 files per condi
 2 dates), as for the passing features, raises this several-fold, so a few hundred to ~1,000 non-hit
 features should get usable profiles at md2000.
 
-**1. Targets** (login node, seconds). Splits the non-hit features into 4 chunks of ~640, one
-ShapeMapper run each:
+**1. Targets** (login node, seconds). Splits the non-hit features into 16 chunks of ~160, one
+ShapeMapper run each. (4 chunks of ~640 failed: ShapeMapper builds an internal command that grows
+with the number of targets and hits Linux's argument-length limit, `OSError: [Errno 7] Argument list
+too long`, job 944146. The passing set's 186 targets is known to work.)
 ```bash
 cd /groups/as6282_gp/scratch_bkup/jgg2144/xrRNASHAPE/DMS
 conda activate viromelib
@@ -357,22 +359,21 @@ python3 scripts/05c_make_nonhit_targets.py \
   --passing data/refseqs/virome/20260903_pilot_library_20260319_Xrn1resistant_passing_nogenomes.safe.fa \
   --out data/refseqs/virome/nonhit
 ```
-Writes `chunk_01..04.safe.fa` (names with `|` changed to `_` for ShapeMapper), `chunk_NN.features.txt`
+Writes `chunk_01..16.safe.fa` (names with `|` changed to `_` for ShapeMapper), `chunk_NN.features.txt`
 (original names, for `samtools view`), `nonhit_all.safe.fa`, `nonhit_namemap.tsv`.
 
-**2. ShapeMapper** (sbatch array, one task per chunk). Reads on each chunk's features are pulled
+**2. ShapeMapper** (sbatch array, one task per chunk, 6 at a time). Reads on each chunk's features are pulled
 from the existing triage BAMs (all reads aligned to the full library; `work/04_align/virome/260930`
 and `combined`), so nothing is re-aligned. Then ShapeMapper, pooled 260903 + 260930, `--min-depth 2000`
 (same as 05b md2000). Test one chunk first:
 ```bash
 mkdir -p logs
 sbatch --array=1 scripts/dms_virome_nonhit_md2000.sbatch
-sbatch --array=2-4 scripts/dms_virome_nonhit_md2000.sbatch      # after chunk 1 looks right
+sbatch --array=2-16%6 scripts/dms_virome_nonhit_md2000.sbatch   # after chunk 1 looks right
 ```
 Output: `work/04_shapemapper/virome/260903-260930/nonhit_md2000/virome_nonhit_chunkNN_260903-260930_md2000/`;
 recruited reads in `work/04_align/virome/nonhit/chunk_NN/`. Logs: `logs/dms_virome_nonhit_<job>_<chunk>.out/.err`.
-Before running, check that the ShapeMapper recursion-limit patch is in place (see Notes): each run
-has ~640 targets.
+Before running, check that the ShapeMapper recursion-limit patch is in place (see Notes).
 
 Then step 07a-07b on these profiles (07a takes several profile folders), and 07c compares the
 stall windows with the non-hit RNAs.
@@ -1001,6 +1002,29 @@ sbatch --export=ALL,S07_DIR=$PWD/$S07D --array=1-$(wc -l < $S07D/rnas.txt)%30 sc
 ```
 G is left out at first (weakest pairing contrast); `--bases ACGU` adds it.
 
+**Results with A/C/U (Oct 14; SuperFold job 944147, 183 of 186 RNAs folded, 152 windows):** the same
+picture as A/C only. Windows are clearly less reactive than the rest of their RNAs (median
+reactivity 0.11 vs 0.21, p 9e-17; fraction low 0.70 vs 0.60, p 4e-16; reactivities are on the
+`--dms` scale, so not comparable in size with the A/C run), but window entropy is not lower
+(0.115 vs 0.132, p 0.23; data span only 0.113 vs 0.112, p 0.71). CM-hit windows again have
+slightly higher entropy than no-hit windows (0.120 vs 0.105 in the data span, p 0.04). Adding U
+does not change the conclusions; the entropy comparison needs the non-hit background (05c).
+Agreement of the SuperFold MFE with the CM consensus (paired vs unpaired, CM-aligned positions):
+A/C 0.67 (Class1a 0.70, Class1b 0.64, cl3 0.70, cl4 0.65), A/C/U 0.66 (0.69, 0.62, 0.73, 0.77).
+So U does not improve agreement either. **A/C stays the main run; A/C/U is a sensitivity check.**
+**Sequence-only control (Oct 14; `07a --bases ""`, folder `md2000_nodata`, SuperFold job 945998;
+183 RNAs folded).** The same SuperFold run with every position blanked.
+- Agreement with the CMs without data: 0.62 (Class1a 0.66, Class1b 0.59, cl3 0.60, cl4 0.69), vs
+  0.67 with A/C data. The DMS data move the folds toward the known xrRNA structures, most for cl3
+  (+0.11) and Class1b (+0.06), little for Class1a (+0.04, already close from sequence alone);
+  cl4 (3 windows) is too small to read.
+- Entropy without data: CM-hit windows are *more* uncertain than the rest of their RNAs
+  (0.219 vs 0.164, p 0.002); no-hit windows are not (0.164 vs 0.175, p 0.68). With A/C data, CM-hit
+  window entropy falls to 0.134 (-39%) while the rest falls to 0.120 (-27%). So xrRNA sequences are
+  hard to fold from sequence alone, and the DMS data resolve them more than the rest of the RNA.
+  The window-vs-rest comparison within one run hides this; the change from the no-data run shows it
+  (per-window test below).
+
 Still to do: background 2, library RNAs that were not Xrn1 hits (profiles: step 05c). Library: `pilot_library_20260319.uniqueIDs.fa` has 2,792
 entries: 6 whole genomes, 186 passing features (`..._Xrn1resistant_passing_nogenomes.safe.fa`), and
 2,600 other features (median 174 nt, 647 kb in total). The triage BAMs (alignments to the full
@@ -1123,3 +1147,5 @@ Things learned on the 260903 run:
   absolute signal size, not information. Plan: SuperFold on the `--dms` profiles with A, C, U.
 - **Oct 12: step 05c (non-hit background) set up.** Simple definition of non-hit (not passing, not a
   genome; 2,574 features); the stricter "tested, no stall" set is noted in 05c for later.
+- **Oct 14: 05c re-chunked.** First test (job 944146, 4 chunks of ~640 features) failed in
+  ShapeMapper with `Argument list too long`; now 16 chunks of ~160.

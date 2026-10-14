@@ -33,7 +33,9 @@ def main():
     ap.add_argument("--full", required=True, help="full library FASTA (pilot_library_20260319.uniqueIDs.fa)")
     ap.add_argument("--passing", required=True, help="passing targets (..._passing_nogenomes.safe.fa)")
     ap.add_argument("--out", required=True)
-    ap.add_argument("--chunks", type=int, default=4)
+    ap.add_argument("--chunks", type=int, default=16,
+                    help="number of ShapeMapper runs (default 16, ~160 features each; with ~640 targets "
+                         "ShapeMapper fails with 'Argument list too long')")
     ap.add_argument("--min-len", type=int, default=50, help="skip features shorter than this (default 50 nt)")
     args = ap.parse_args()
     os.makedirs(args.out, exist_ok=True)
