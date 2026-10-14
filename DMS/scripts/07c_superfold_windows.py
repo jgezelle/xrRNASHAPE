@@ -27,6 +27,8 @@ Outputs in --out:
     cm_vs_none.tsv              window values, CM hit vs no hit (Mann-Whitney)
     per_nt.tsv                  per nt: reactivity, entropy, smoothed values, lowSS, in_window, in_sf_region
     rna_summary.tsv             per RNA: folded?, n windows, median entropy, fraction lowSS
+    entropy_drop.tsv, entropy_drop_per_window.tsv   with --nodata: how much the DMS data lower
+                                entropy in each window vs the rest of its RNA, paired Wilcoxon
     run_info.txt
 """
 import argparse
@@ -109,6 +111,9 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--upstream", type=int, default=0)
     ap.add_argument("--downstream", type=int, default=80)
+    ap.add_argument("--nodata", default=None,
+                    help="window_summary.tsv of the sequence-only run (07c on the md2000_nodata folder); "
+                         "adds entropy_drop.tsv: how much the data lower entropy in each window vs the rest")
     args = ap.parse_args()
     os.makedirs(args.out, exist_ok=True)
 
@@ -201,6 +206,25 @@ def main():
         print(T.to_string(index=False))
         print("\nWindows, CM hit vs no CM hit (secondary):")
         print(C.to_string(index=False))
+    if args.nodata:
+        N = pd.read_csv(args.nodata, sep="\t").set_index("window")
+        Sw = S.set_index("window")
+        x = pd.DataFrame({"cm_class": Sw.cm_class,
+                          "drop_window": N.win_mean_entropy - Sw.win_mean_entropy,
+                          "drop_rest": N.out_mean_entropy - Sw.out_mean_entropy}).dropna()
+        x.reset_index().to_csv(os.path.join(args.out, "entropy_drop_per_window.tsv"), sep="\t", index=False)
+        rows = []
+        for lab, sel in (("all", x.index == x.index), ("CM hit", x.cm_class != "none"), ("no CM hit", x.cm_class == "none")):
+            y = x[sel]
+            p = wilcoxon(y.drop_window, y.drop_rest).pvalue if len(y) >= 5 else np.nan
+            rows.append(dict(subset=lab, n=len(y), median_drop_window=y.drop_window.median(),
+                             median_drop_rest=y.drop_rest.median(),
+                             frac_window_larger=(y.drop_window > y.drop_rest).mean(), wilcoxon_p=p))
+        D = pd.DataFrame(rows)
+        D.to_csv(os.path.join(args.out, "entropy_drop.tsv"), sep="\t", index=False)
+        with pd.option_context("display.width", 200, "display.float_format", "{:.3g}".format):
+            print("\nEntropy drop with data (sequence-only run minus this run), window vs rest of its RNA:")
+            print(D.to_string(index=False))
     print(f"\nWrote results to {args.out}")
 
 

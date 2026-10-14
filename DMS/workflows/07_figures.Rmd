@@ -40,6 +40,7 @@ FETCH_LOG <- "download skipped (fetch: false)"
 if (isTRUE(params$fetch)) {
   dir.create(LOCAL, showWarnings = FALSE, recursive = TRUE)
   inc <- c("--include=windows/", "--include=cm/", paste0("--include=", NEED),
+           "--include=windows/entropy_drop*.tsv",                      # optional (07c --nodata)
            "--include=*/run_info.txt", "--exclude=*")
   out <- tryCatch(suppressWarnings(system2("rsync",
            c("-a", "--prune-empty-dirs", inc, shQuote(paste0(params$host, ":", params$remote, "/")), shQuote(paste0(LOCAL, "/"))),
@@ -155,6 +156,32 @@ p <- ggplot(d, aes(outside, window)) +
   labs(x = "rest of the RNA", y = "stall window", title = "SuperFold: stall window vs the rest of the same RNA; dashed = equal") +
   theme(legend.position = "bottom")
 fig(p, "superfold_window_vs_outside", 14, 3.8)
+```
+
+### How much the DMS data lower entropy
+
+Only if 07c was run with `--nodata` (the sequence-only SuperFold run): for each window, entropy
+without data minus entropy with data, inside the window and in the rest of its RNA. A larger drop
+in the window means the data resolve the window more than the background.
+
+```{r entropy-drop, eval = file.exists(file.path(LOCAL, "windows/entropy_drop.tsv"))}
+ED <- rd("windows/entropy_drop.tsv"); EW <- rd("windows/entropy_drop_per_window.tsv")
+tbl(ED, 4)
+EW$cm <- ifelse(EW$cm_class == "none", "no CM hit", "CM hit")
+lab <- data.frame(cm = ifelse(ED$subset == "CM hit", "CM hit", "no CM hit"), subset = ED$subset,
+                  label = sprintf("window larger in %.0f%%\np = %s", 100 * ED$frac_window_larger, fmt_p(ED$wilcoxon_p)))
+lab <- lab[lab$subset != "all", ]
+lim <- range(c(EW$drop_rest, EW$drop_window))
+p <- ggplot(EW, aes(drop_rest, drop_window)) +
+  geom_abline(slope = 1, intercept = 0, colour = MUTED, linetype = 2, linewidth = 0.4) +
+  geom_point(aes(fill = cm), shape = 21, colour = SURF, size = 2, stroke = 0.4) +
+  geom_label(data = lab, aes(x = lim[1], y = lim[2], label = label), hjust = 0, vjust = 1, size = 2.8,
+             colour = INK2, fill = SURF, label.size = 0) +
+  facet_wrap(~cm) + coord_equal(xlim = lim, ylim = lim) +
+  scale_fill_manual(values = c("CM hit" = COLORS[1], "no CM hit" = COLORS[2]), guide = "none") +
+  labs(x = "entropy drop with data, rest of the RNA", y = "entropy drop with data, stall window",
+       title = "How much the DMS data lower SuperFold entropy (sequence-only run minus data run)")
+fig(p, "superfold_entropy_drop", 8, 4.4)
 ```
 
 Secondary split, CM hit vs no CM hit (both are Xrn1 hits):

@@ -1022,8 +1022,25 @@ So U does not improve agreement either. **A/C stays the main run; A/C/U is a sen
   (0.219 vs 0.164, p 0.002); no-hit windows are not (0.164 vs 0.175, p 0.68). With A/C data, CM-hit
   window entropy falls to 0.134 (-39%) while the rest falls to 0.120 (-27%). So xrRNA sequences are
   hard to fold from sequence alone, and the DMS data resolve them more than the rest of the RNA.
-  The window-vs-rest comparison within one run hides this; the change from the no-data run shows it
-  (per-window test below).
+  The window-vs-rest comparison within one run hides this; the change from the no-data run shows it.
+- **Per-window test (Oct 14): how much the A/C data lower entropy, window vs rest of its RNA**
+  (sequence-only minus A/C run, paired Wilcoxon):
+
+  | | n | drop in window | drop in rest | window larger | p |
+  |---|---|---|---|---|---|
+  | all windows | 152 | 0.058 | 0.040 | 59% | 0.007 |
+  | CM hit | 53 | 0.067 | 0.038 | 68% | 9e-4 |
+  | no CM hit | 99 | 0.054 | 0.050 | 55% | 0.39 |
+
+  **This is the main entropy result:** in CM-hit windows the DMS data reduce structural uncertainty
+  about twice as much as in the rest of the RNA. No-hit windows show no such effect (consistent
+  with them being structured but less well captured by folding, or not xrRNA-like). 07c now does
+  this test with `--nodata` (outputs `entropy_drop.tsv`, `entropy_drop_per_window.tsv`), and
+  07_figures plots it (`superfold_entropy_drop`):
+  ```bash
+  python3 scripts/07c_superfold_windows.py --s07 $S07 --windows $W --out $S07/windows \
+    --nodata work/07_superfold/virome/260903-260930/md2000_nodata/windows/window_summary.tsv
+  ```
 
 Still to do: background 2, library RNAs that were not Xrn1 hits (profiles: step 05c). Library: `pilot_library_20260319.uniqueIDs.fa` has 2,792
 entries: 6 whole genomes, 186 passing features (`..._Xrn1resistant_passing_nogenomes.safe.fa`), and
