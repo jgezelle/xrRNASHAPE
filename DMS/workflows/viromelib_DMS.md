@@ -19,6 +19,7 @@ The work is split across two repos:
     - `dms_virome_pooled.sbatch`: step 05b, 260903 + 260930
     - `dms_virome_pooled_md2000.sbatch`: step 05b with `--min-depth 2000` (working cutoff; "md" = minimum depth, see 05b)
     - `dms_virome_pooled_md2000_dmsmode.sbatch`: the same plus `--dms` (optional; not used by step 07)
+    - `05c_make_nonhit_targets.py`, `dms_virome_nonhit_md2000.sbatch`: step 05c, profiles for non-hit library features (background)
     - `07a_make_maps.py`, `07b_superfold.sbatch`, `07c_superfold_windows.py`, `07d_cm_map.py`: step 07, SuperFold
     - `06_cluster_profiles.py`: step 06, clustering (whole RNA)
     - `06b_stall_windows.py`: step 06b, the xrRNA window at each stall site
@@ -325,6 +326,56 @@ cd /groups/as6282_gp/scratch_bkup/jgg2144/xrRNASHAPE/DMS
 sbatch scripts/dms_virome_pooled_md2000.sbatch
 tail -f dms_virome_pooled_md2000_<jobid>.out
 ```
+
+## 05c. Non-hit library features (background, sbatch)
+
+Background for step 07: DMS profiles for library features that are **not** Xrn1 hits, made from
+the same sequencing reads.
+
+**Which features (decided Oct 12): the simple definition.** Every library feature that is not in the
+passing set and is not a whole genome: 2,574 features (2,600 minus 26 shorter than 50 nt; median
+174 nt, 646 kb). Caveat: "not passing" also includes features that had too few reads in the Xrn1
+screen to be called, not only ones tested and found Xrn1-sensitive.
+*Stricter definition, for later:* features with high input reads in the Xrn1 screen and no stall
+in the output (tested and negative). No such list exists yet; it could be made from the screen's
+input read counts per tile for tiles that do not pass. Worth doing if the simple background gives
+an ambiguous answer.
+
+**Depth check (Oct 12, `samtools idxstats`, one DMS and one control library, 260930):** of the
+2,600 other features, about 770 (DMS) and 470 (control) reach an estimated 2,000 reads from one
+library alone, vs 120 and 104 of the passing features. Pooling 8 files per condition (4 libraries x
+2 dates), as for the passing features, raises this several-fold, so a few hundred to ~1,000 non-hit
+features should get usable profiles at md2000.
+
+**1. Targets** (login node, seconds). Splits the non-hit features into 4 chunks of ~640, one
+ShapeMapper run each:
+```bash
+cd /groups/as6282_gp/scratch_bkup/jgg2144/xrRNASHAPE/DMS
+conda activate viromelib
+python3 scripts/05c_make_nonhit_targets.py \
+  --full data/refseqs/virome/pilot_library_20260319.uniqueIDs.fa \
+  --passing data/refseqs/virome/20260903_pilot_library_20260319_Xrn1resistant_passing_nogenomes.safe.fa \
+  --out data/refseqs/virome/nonhit
+```
+Writes `chunk_01..04.safe.fa` (names with `|` changed to `_` for ShapeMapper), `chunk_NN.features.txt`
+(original names, for `samtools view`), `nonhit_all.safe.fa`, `nonhit_namemap.tsv`.
+
+**2. ShapeMapper** (sbatch array, one task per chunk). Reads on each chunk's features are pulled
+from the existing triage BAMs (all reads aligned to the full library; `work/04_align/virome/260930`
+and `combined`), so nothing is re-aligned. Then ShapeMapper, pooled 260903 + 260930, `--min-depth 2000`
+(same as 05b md2000). Test one chunk first:
+```bash
+mkdir -p logs
+sbatch --array=1 scripts/dms_virome_nonhit_md2000.sbatch
+sbatch --array=2-4 scripts/dms_virome_nonhit_md2000.sbatch      # after chunk 1 looks right
+```
+Output: `work/04_shapemapper/virome/260903-260930/nonhit_md2000/virome_nonhit_chunkNN_260903-260930_md2000/`;
+recruited reads in `work/04_align/virome/nonhit/chunk_NN/`. Logs: `logs/dms_virome_nonhit_<job>_<chunk>.out/.err`.
+Before running, check that the ShapeMapper recursion-limit patch is in place (see Notes): each run
+has ~640 targets.
+
+Then step 07a-07b on these profiles (07a takes several profile folders), and 07c compares the
+stall windows with the non-hit RNAs.
 
 ## 06. Cluster the profiles
 
@@ -830,10 +881,11 @@ Outputs: `window_summary.tsv`, `window_vs_outside.tsv`, `cm_vs_none.tsv`, `per_n
 | fraction of A/C below 0.3 | 0.50 vs 0.38, p 1e-13 | 0.51 vs 0.36, p 4e-5 | 0.49 vs 0.38, p 6e-10 |
 | mean A/C reactivity | 0.70 vs 0.83, p 1e-10 | 0.70 vs 0.84, p 4e-4 | 0.72 vs 0.83, p 8e-8 |
 | mean Shannon entropy | 0.113 vs 0.125, p 0.32 | 0.134 vs 0.120, p 0.71 | 0.103 vs 0.126, p 0.17 |
+| entropy, data span only (`mean_entropy_covered`) | 0.110 vs 0.114, p 0.52 | 0.134 vs 0.109, p 0.07 | 0.103 vs 0.115, p 0.70 |
 | fraction in lowSS regions | 0 vs 0.09, p 9e-5 (windows lower) | 0 vs 0.07, p 0.69 | 0.06 vs 0.10, p 2e-5 |
 
 CM hit vs no CM hit windows (secondary): reactivity the same (median 0.27 vs 0.31, p 0.79;
-fraction below 0.3, 0.51 vs 0.49, p 0.76); entropy 0.134 vs 0.103 (p 0.06).
+fraction below 0.3, 0.51 vs 0.49, p 0.76); entropy 0.134 vs 0.103 (p 0.06; data span only, p 0.04).
 
 - Stall windows are clearly more protected than the rest of their RNAs: median reactivity about
   half, for CM hits and no-hits alike. The mean understates this because a few very reactive
@@ -841,12 +893,20 @@ fraction below 0.3, 0.51 vs 0.49, p 0.76); entropy 0.134 vs 0.103 (p 0.06).
   test against the CMs (07d) is the sharper one.
 - No-CM-hit windows are as protected as CM-hit windows, consistent with them being structured
   stall sites of classes the CMs don't model.
-- SuperFold's entropy is **not** lower in the windows, and lowSS regions are rarer there. So the
-  data say "protected", while the folds don't call the windows "better defined". Likely reason: the
-  xrRNA fold is pseudoknotted and depends on long-range/tertiary contacts that partition/Fold
-  cannot represent, so the predicted ensemble stays mixed even where the data show protection.
-  Next check: does SuperFold's MFE recover the CM consensus structure in CM-hit windows
-  (`superfold_agrees` in 07_figures), and the per-class figures.
+- SuperFold's entropy is **not** lower in the windows, and lowSS regions are rarer there.
+- This is **not** because SuperFold misses the xrRNA fold. In CM-hit windows its MFE structure
+  matches the CM consensus at 64-71% of positions (Class1a 0.69, Class1b 0.64, cl3 0.71, cl4 0.65;
+  `superfold_agrees` in 07_figures), and for Tembusu virus (`NC_015843.2`, stall 143) and Zika
+  virus (`NC_035889.1`, stall 64) the SuperFold MFE reproduces the Class1a three-way junction and
+  the downstream hairpin almost exactly (dot-brackets in 07_figures).
+- More likely: "the rest of the RNA" is itself highly structured. These tiles are mostly 3'UTRs,
+  full of other stable elements (in the flavivirus examples: dumbbells and a long 3' terminal
+  hairpin with entropy near 0), so the window has no less-structured background to stand out
+  against. Entropy within the xrRNA is also not uniformly low: the junction and loops have entropy
+  peaks. And RNA ends without reads (e.g. the first ~165 nt of the Tembusu tile, which also covers
+  the first 20 nt of its xrRNA) are folded without data. 07c now also reports entropy within each
+  RNA's data span only (`mean_entropy_covered`).
+- The fair test is against RNAs that are not Xrn1 hits (background 2, below).
 - `frac_sf_region` (SuperFold's own regions, available for 137 RNAs) is not used for conclusions:
   SuperFold expands its regions to whole helices, so they cover most of each RNA (median 83% of the
   rest of the RNA).
@@ -915,7 +975,17 @@ structure. (This part uses only reactivities and CMs, not SuperFold.)
 Extra R package for the combined single-RNA panel: `install.packages("patchwork")` (without it the
 three panels are saved separately).
 
-Still to do: background 2, library RNAs that were not Xrn1 hits. They have no profiles yet (step 05
+**First 07 figures (Oct 12)**: single-RNA panels for Tembusu `NC_015843.2` and Zika `NC_035889.1`,
+and per-class panels. In both examples the SuperFold MFE and the CM consensus agree on the xrRNA
+(see 07c results above). The Tembusu tile has no data for its first ~165 nt, so the first 20 nt of
+its xrRNA (hit nt 146-222) lack reactivities.
+
+Still to do: background 2, library RNAs that were not Xrn1 hits (profiles: step 05c). Library: `pilot_library_20260319.uniqueIDs.fa` has 2,792
+entries: 6 whole genomes, 186 passing features (`..._Xrn1resistant_passing_nogenomes.safe.fa`), and
+2,600 other features (median 174 nt, 647 kb in total). The triage BAMs (alignments to the full
+library) are kept for every sample (`work/04_align/virome/{260903,260930,combined}/*.triage.sorted.bam`),
+so profiles for the other features can be made from the same reads (ShapeMapper on those features)
+without re-aligning. Depth per feature is checked first with `samtools idxstats`. They have no profiles yet (step 05
 kept only reads on passing features), so this needs a ShapeMapper run on non-passing features from
 the same triage reads. Figures for step 07 will go into the R Markdown.
 
@@ -1027,3 +1097,5 @@ Things learned on the 260903 run:
   region step, after the needed outputs were written (see 07b); 07b now treats that as usable.
   Added 07d (stall windows on their CMs) and `workflows/07_figures.Rmd` (single-RNA and per-class
   structure figures).
+- **Oct 12: step 05c (non-hit background) set up.** Simple definition of non-hit (not passing, not a
+  genome; 2,574 features); the stricter "tested, no stall" set is noted in 05c for later.

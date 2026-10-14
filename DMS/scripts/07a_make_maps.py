@@ -29,20 +29,24 @@ import pandas as pd
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--profiles", required=True, help="ShapeMapper output folder with *_profile.txt")
+    ap.add_argument("--profiles", required=True, nargs="+",
+                    help="ShapeMapper output folder(s) with *_profile.txt (several for chunked runs, e.g. 05c)")
     ap.add_argument("--out", required=True)
     ap.add_argument("--min-depth", type=int, default=2000)
     ap.add_argument("--bases", default="AC", help="bases that keep their reactivity (default AC)")
     args = ap.parse_args()
 
-    run_name = os.path.basename(os.path.normpath(args.profiles))
-    files = sorted(glob.glob(os.path.join(args.profiles, f"{run_name}_*_profile.txt")))
-    if not files:
-        sys.exit(f"No {run_name}_*_profile.txt files in {args.profiles}")
+    files = []                                   # (run_name, file)
+    for prof in args.profiles:
+        run_name = os.path.basename(os.path.normpath(prof))
+        fs = sorted(glob.glob(os.path.join(prof, f"{run_name}_*_profile.txt")))
+        if not fs:
+            sys.exit(f"No {run_name}_*_profile.txt files in {prof}")
+        files += [(run_name, f) for f in fs]
     os.makedirs(os.path.join(args.out, "maps"), exist_ok=True)
 
     rows = []
-    for f in files:
+    for run_name, f in files:
         rna = os.path.basename(f)[len(run_name) + 1:-len("_profile.txt")]
         p = pd.read_csv(f, sep="\t")
         seq = p.Sequence.str.upper().str.replace("T", "U")

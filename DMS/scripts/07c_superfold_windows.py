@@ -13,6 +13,7 @@ missing (G/U) positions as high reactivity, which can break up its regions when 
 
 Main comparison: each stall window vs the rest of the same RNA (paired Wilcoxon), for
     mean_entropy     window mean Shannon entropy (lower = better-defined structure)
+    mean_entropy_covered  the same, only within the RNA's data span (first to last nt with reactivity)
     frac_lowSS       fraction of the window in low-reactivity/low-entropy regions (own call)
     frac_sf_region   fraction in SuperFold's (expanded) regions
     mean_reactivity  mean A/C reactivity (pulled up by a few very reactive nts)
@@ -94,7 +95,8 @@ def load_rna(rna, s07):
 
 
 def summarize(x):
-    return dict(mean_entropy=x.entropy.mean(), frac_lowSS=x.lowSS.mean(),
+    cov = x[x.in_data_span]
+    return dict(mean_entropy=x.entropy.mean(), mean_entropy_covered=cov.entropy.mean(), frac_lowSS=x.lowSS.mean(),
                 frac_sf_region=x.in_sf_region.astype(float).mean(), mean_reactivity=x.reactivity.mean(),
                 median_reactivity=x.reactivity.median(), frac_low_reactivity=(x.reactivity.dropna() < 0.3).mean(),
                 n_nt=len(x), n_react=int(x.reactivity.notna().sum()))
@@ -120,6 +122,10 @@ def main():
         if d is None:
             missing.append(rna); rsum.append(dict(rna=rna, folded=False)); continue
         d["in_window"] = False
+        # data span: first to last nucleotide with reactivity. Outside it (RNA ends without reads)
+        # the fold is unconstrained, so entropy there says nothing about the data.
+        has = d.nt[d.reactivity.notna()]
+        d["in_data_span"] = (d.nt >= has.min()) & (d.nt <= has.max()) if len(has) else False
         for w in W[W.rna == rna].itertuples():
             nt0 = int(w.stall_position) + 1                     # stall_position is 0-based
             d.loc[(d.nt >= nt0 - args.upstream) & (d.nt <= nt0 + args.downstream), "in_window"] = True
@@ -150,7 +156,7 @@ def main():
         rows.append(r)
     S = pd.DataFrame(rows)
 
-    feats = ["mean_entropy", "frac_lowSS", "frac_sf_region", "mean_reactivity", "median_reactivity",
+    feats = ["mean_entropy", "mean_entropy_covered", "frac_lowSS", "frac_sf_region", "mean_reactivity", "median_reactivity",
              "frac_low_reactivity"]
     tests = []
     for subset, sel in (("all", S.index == S.index), ("CM hit", S.cm_class != "none"),
