@@ -1,9 +1,2 @@
-# data files
-data/
-*.out
-*.tsv 
-*.err
-*.csv
-*.xlsx
-*.txt
 shapemapper_temp/
+__pycache__/

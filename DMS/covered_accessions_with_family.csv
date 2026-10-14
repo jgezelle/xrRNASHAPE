@@ -1,0 +1,54 @@
+accession,dms_stall_region_best_pct,known_family,family,genus,species
+NC_024077.1|18018-19199_inferred_3UTR,100.0,,Flaviviridae,Unannotated,Soybean cyst nematode virus 5
+NC_025677.1|12480-12983_3UTR,100.0,CL_Class_1b_xrRNA_final,Flaviviridae,Pestivirus,Norway rat pestivirus
+NC_028098.1|2385-2574_3UTR,100.0,,Nodaviridae,Unannotated,Orsay virus
+NC_012671.1|10192-10865_3UTR,100.0,CL_Class_1b_xrRNA_final,Flaviviridae,Orthoflavivirus,Quang Binh virus
+NC_076018.1|4811-5224_3UTR,100.0,,Tombusviridae,Regressovirinae,red clover-associated luteovirus
+NC_021069.1|10141-10865_inferred_3UTR,100.0,CL_Class_1b_xrRNA_final,Flaviviridae,Orthoflavivirus,Mosquito flavivirus
+NC_040643.1|8583-9002_inferred_3UTR,100.0,,Betaflexiviridae,Unannotated,Panax ginseng flexivirus 1
+NC_008604.2|10133-10837_inferred_3UTR,100.0,CL_Class_1b_xrRNA_final,Flaviviridae,Orthoflavivirus,Culex flavivirus
+NC_035219.1|4524-5290_3UTR,100.0,,Secoviridae,Torradovirus,Lettuce necrotic leaf curl virus
+NC_040680.1|5809-6001_inferred_3UTR,100.0,,Tombusviridae,Regressovirinae,Apple luteovirus 1
+NC_039002.1|7642-8259_inferred_3UTR,100.0,,Potyviridae,Bevemovirus,Bellflower veinal mottle virus
+NC_076788.1|1989-2493_inferred_3UTR,100.0,,Botourmiaviridae,Botoulivirus,Plasmopara viticola lesion associated ourmia-like virus 58
+NC_021154.1|10804-11279_3UTR,100.0,CL_Class_1b_xrRNA_final,Flaviviridae,Pegivirus,Rodent pegivirus
+NC_032433.1|5740-5991_inferred_3UTR,100.0,,Sinhaliviridae,Sinaivirus,Lake Sinai virus
+NC_076371.1|1954-2516_inferred_3UTR,100.0,,Botourmiaviridae,Magoulivirus,Colletotrichum gloeosporioides ourmia-like virus 1
+NC_030291.1|9367-9630_3UTR,100.0,CL_Class_1b_xrRNA_final,Flaviviridae,Pegivirus,GB virus-D
+NC_035889.1|10329-10808_inferred_3UTR,100.0,CL_Class_1a_xrRNA_final,Flaviviridae,Orthoflavivirus,Zika virus
+NC_077016.1|6547-7455_intergenic,100.0,,Dicistroviridae,Cripavirus,Solenopsis invicta virus 6
+NC_035113.1|5732-5921_inferred_3UTR,100.0,,Sinhaliviridae,Sinaivirus,Lake Sinai Virus NE
+NC_076785.1|1956-2568_inferred_3UTR,100.0,,Botourmiaviridae,Betabotoulivirus,Plasmopara viticola lesion associated ourmia-like virus 55
+NC_034970.1|5631-5819_inferred_3UTR,100.0,,Tombusviridae,Regressovirinae,Peach associated luteovirus
+NC_036803.1|5775-6125_inferred_3UTR,100.0,,Solemoviridae,Polerovirus,Pepper vein yellows virus 5
+NC_077089.1|2109-2812_inferred_3UTR,100.0,,Botourmiaviridae,Scleroulivirus,Magnaporthe oryzae botourmiavirus 9
+NC_031800.1|5120-5393_intergenic,100.0,,Tombusviridae,Regressovirinae,Cherry-associated luteovirus
+NC_027710.2|3528-4230_inferred_3UTR,100.0,cl3_NAR_2025.align.mpkadded.edited.confident.dedup.IDcurated.SS_cons,Tombusviridae,Calvusvirinae,Opium poppy mosaic virus
+NC_012136.1|1850-2214_inferred_3UTR,100.0,cl4,Bromoviridae,Cucumovirus,Gayfeather mild mottle virus
+NC_033793.1|9439-10101_3UTR,100.0,,Picornaviridae,Kodimesavirinae,megrivirus B3CP-APO
+NC_029990.1|3259-3551_intergenic,100.0,cl3_NAR_2025.align.mpkadded.edited.confident.dedup.IDcurated.SS_cons,Solemoviridae,Polerovirus,Maize yellow dwarf virus-RMV2
+NC_009041.1|6141-6395_inferred_3UTR,100.0,,Virgaviridae,Tobamovirus,Rehmannia mosaic virus
+NC_023439.1|10356-10688_inferred_3UTR,100.0,,Flaviviridae,Orthoflavivirus,Kama virus
+NC_027926.1|6603-7236_3UTR,100.0,,Secoviridae,Torradovirus,Tomato necrotic dwarf virus
+NC_025837.1|5641-5820_3UTR,100.0,,Solemoviridae,Polerovirus,Sauropus yellowing virus
+NC_024120.1|9041-9700_3UTR,100.0,,Picornaviridae,Kodimesavirinae,megrivirus A2
+NC_018448.1|8223-8857_3UTR,100.0,cl4,Betaflexiviridae,Quinvirinae,Sweet potato C6 virus
+NC_038434.1|10194-10465_3UTR,100.0,CL_Class_1b_xrRNA_final,Flaviviridae,Pegivirus,Pegivirus carolliae
+NC_021481.1|5112-5736_3UTR,100.0,,Tombusviridae,Regressovirinae,Barley yellow dwarf virus-kerII
+NC_015935.1|6135-6543_inferred_3UTR,100.0,,Astroviridae,Unannotated,Mouse astrovirus M-52/USA/2008
+NC_076765.1|1870-2434_inferred_3UTR,100.0,,Botourmiaviridae,Betascleroulivirus,Plasmopara viticola lesion associated ourmia-like virus 35
+NC_010806.1|5288-5703_intergenic,100.0,,Tombusviridae,Regressovirinae,Rose spring dwarf-associated virus
+NC_074992.1|5249-5904_inferred_3UTR,100.0,,Sinhaliviridae,Sinaivirus,Lake Sinai virus 1
+NC_077027.1|7146-7553_3UTR,100.0,,Betaflexiviridae,Unannotated,Loquat virus A
+NC_076736.1|2084-2895_inferred_3UTR,100.0,,Botourmiaviridae,Betabotoulivirus,Plasmopara viticola lesion associated ourmia-like virus 1
+NC_076390.1|2082-2876_inferred_3UTR,100.0,,Botourmiaviridae,Betabotoulivirus,Phaeoacremonium minimum ourmia-like virus 3
+NC_001672.1|10327-11141_inferred_3UTR,100.0,CL_Class_2_xrRNA_final,Flaviviridae,Orthoflavivirus,Tick-borne encephalitis virus
+NC_035110.1|4742-5156_intergenic,100.0,,Picornaviridae,Unannotated,Fur seal picorna-like virus
+NC_035466.1|5243-5898_inferred_3UTR,100.0,,Sinhaliviridae,Sinaivirus,Lake Sinai virus 1
+NC_003397.1|9739-9992_3UTR,100.0,,Potyviridae,Potyvirus,Bean common mosaic virus
+NC_032730.1|24767-25506_intergenic,100.0,,Cornidovirineae,Coronaviridae,Lucheng Rn rat coronavirus
+NC_040784.1|6761-7863_inferred_3UTR,100.0,,Unannotated,Unannotated,Fusarium graminearum mycotymovirus 1
+NC_038765.1|7006-7727_inferred_3UTR,82.7,,Secoviridae,Comovirinae,Melon mild mottle virus
+NC_035111.1|3663-5387_intergenic,81.5,,Sinhaliviridae,Sinaivirus,Lake Sinai Virus SA1
+NC_001564.2|10129-10682_3UTR,80.2,CL_Class_1b_xrRNA_final,Flaviviridae,Orthoflavivirus,Cell fusing agent virus
+NC_034243.1|3726-4196_inferred_3UTR,80.2,,Tombusviridae,Calvusvirinae,Ixeridium yellow mottle virus 2

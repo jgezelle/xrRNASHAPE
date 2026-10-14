@@ -3,7 +3,7 @@
 #   06  whole-RNA clustering          (runs here, seconds)
 #   06b stall-window analysis         (runs here, ~1 min)
 #   06c Shannon entropy               (submitted as an sbatch job)
-# Figures (06d) are drawn locally in R: on your laptop run 06d_fetch_inputs.sh, then 06d_plots.R.
+# Figures (06d) are drawn locally in R: on your laptop, knit workflows/06d_figures.Rmd (it downloads the tables).
 #
 # Usage, from anywhere:
 #   bash /groups/as6282_gp/scratch_bkup/jgg2144/xrRNASHAPE/DMS/scripts/06_run_all.sh          # all windows
@@ -47,6 +47,4 @@ ENT=entropy; [[ $MODE == test ]] && ENT=entropy_test
 echo "Results: $VIS/{clusters,stall_windows,$ENT}"
 echo "Check:   squeue -u \$USER   (06c done when job $JID is gone; log dms_entropy_${JID}.out)"
 echo
-echo "Figures (on your laptop, once 06c has finished):"
-echo "  bash 06d_fetch_inputs.sh"
-echo "  Rscript 06d_plots.R ~/Desktop/viromelib/figures/viromelib_DMS/260903-260930/md2000"
+echo "Figures (on your laptop, once 06c has finished): open workflows/06d_figures.Rmd in RStudio and click Knit."

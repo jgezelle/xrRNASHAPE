@@ -17,7 +17,7 @@
 set -euo pipefail
 
 DMSROOT=/groups/as6282_gp/scratch_bkup/jgg2144/xrRNASHAPE/DMS
-S07=$DMSROOT/work/07_superfold/virome/260903-260930/md2000
+S07=${S07_DIR:-$DMSROOT/work/07_superfold/virome/260903-260930/md2000}   # other folder: sbatch --export=ALL,S07_DIR=<absolute path>
 SF_DIR=/groups/as6282_gp/scratch_bkup/jgg2144/Superfold     # git clone of Weeks-UNC/Superfold
 SF_ENV=superfold        # python 2.7 + numpy + matplotlib
 RS_ENV=rnastruct        # RNAstructure 6.5 (Fold, partition, ProbabilityPlot)

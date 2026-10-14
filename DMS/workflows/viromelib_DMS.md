@@ -795,6 +795,14 @@ reactivity data (RNAstructure `partition` and `Fold`), computes per-nt Shannon e
 low-reactivity/low-entropy regions. Each library RNA is a tile of 179-1,838 nt; tiles under ~1,400
 nt are folded as one window, longer ones in SuperFold's overlapping windows.
 
+**G and U do carry pairing information (checked Oct 14).** At the 1,700+ CM-aligned positions of
+the 53 CM-hit windows (depth >= 2,000), DMS - control mutation rate, CM-paired vs CM-unpaired
+(medians): A 1.13% vs 3.41% (3.0x, p 1e-19), C 0.33% vs 1.07% (3.3x, p 7e-23), **U 0.10% vs 0.34%
+(3.4x, p 3e-12), G 0.10% vs 0.20% (2.0x, p 1e-10)**. So U is as structure-sensitive as A/C, only
+about 10x weaker in absolute signal, and G is weaker still. Excluding G/U (below) throws this away.
+Next: SuperFold on the `--dms` profiles (ShapeMapper normalizes A/C and G/U separately, putting G/U
+on a usable scale), with A, C and U, compared with the A/C-only run (step 07, "--dms profiles").
+
 **How the DMS data go in (decided Oct 12).** SuperFold's default mode, with the existing md2000
 profiles: A/C reactivities as SHAPE-style pseudo-energy restraints (slope 1.8, intercept -0.6),
 G/U and positions under 2,000 reads set to -999. Same restraints as 06c, so the two are comparable.
@@ -980,6 +988,19 @@ and per-class panels. In both examples the SuperFold MFE and the CM consensus ag
 (see 07c results above). The Tembusu tile has no data for its first ~165 nt, so the first 20 nt of
 its xrRNA (hit nt 146-222) lack reactivities.
 
+**07 with the `--dms` profiles (A, C, U).** Same steps 07a-07d in a separate folder, so the two
+runs can be compared. Needs the pooled md2000 `--dms` run (`scripts/dms_virome_pooled_md2000_dmsmode.sbatch`,
+step 05b; output `..._md2000_dmsmode`).
+```bash
+S07D=work/07_superfold/virome/260903-260930/md2000_dmsmode_ACU
+python3 scripts/07a_make_maps.py --bases ACU \
+  --profiles work/04_shapemapper/virome/260903-260930/virome_Xrn1passing_260903-260930_md2000_dmsmode \
+  --out $S07D
+sbatch --export=ALL,S07_DIR=$PWD/$S07D --array=1-$(wc -l < $S07D/rnas.txt)%30 scripts/07b_superfold.sbatch
+# then 07c and 07d with --s07 $S07D, and 07_figures.Rmd with remote/local set to this folder
+```
+G is left out at first (weakest pairing contrast); `--bases ACGU` adds it.
+
 Still to do: background 2, library RNAs that were not Xrn1 hits (profiles: step 05c). Library: `pilot_library_20260319.uniqueIDs.fa` has 2,792
 entries: 6 whole genomes, 186 passing features (`..._Xrn1resistant_passing_nogenomes.safe.fa`), and
 2,600 other features (median 174 nt, 647 kb in total). The triage BAMs (alignments to the full
@@ -1097,5 +1118,8 @@ Things learned on the 260903 run:
   region step, after the needed outputs were written (see 07b); 07b now treats that as usable.
   Added 07d (stall windows on their CMs) and `workflows/07_figures.Rmd` (single-RNA and per-class
   structure figures).
+- **Oct 14: G/U are informative.** U (and less so G) reactivity separates CM-paired from unpaired
+  positions as well as A/C does (step 07). Earlier notes calling G/U "near background" were about
+  absolute signal size, not information. Plan: SuperFold on the `--dms` profiles with A, C, U.
 - **Oct 12: step 05c (non-hit background) set up.** Simple definition of non-hit (not passing, not a
   genome; 2,574 features); the stricter "tested, no stall" set is noted in 05c for later.

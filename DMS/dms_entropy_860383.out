@@ -1,0 +1,13 @@
+RNAstructure: /users/jgg2144/.conda/envs/rnastruct   DATAPATH: /users/jgg2144/.conda/envs/rnastruct/share/rnastructure/data_tables   restraint: shape
+3 windows to fold (window +0..+80 nt, flank 20 nt, restraint shape, 8 threads)
+  3/3 done
+
+Window mean Shannon entropy, CM hit vs no hit:
+fold  n_cm_hit  n_no_hit median_cm_hit median_no_hit mannwhitney_p
+ seq         3         0         0.227           NaN           NaN
+ dms         3         0         0.131           NaN           NaN
+
+Adding DMS restraints changed window entropy by median -0.097 (lower in 100% of windows)
+Entropy vs reactivity within windows (dms fold): median Spearman rho -0.31
+
+Wrote results to /groups/as6282_gp/scratch_bkup/jgg2144/xrRNASHAPE/DMS/work/05_data_vis/virome/260903-260930_md2000/entropy_test

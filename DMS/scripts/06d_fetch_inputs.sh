@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 06d_fetch_inputs.sh - run on your LAPTOP. Downloads only the tables 06d_plots.R needs from the
+# 06d_fetch_inputs.sh - run on your LAPTOP. Downloads only the tables 06d_figures.Rmd needs from the
 # cluster, keeping the folder layout, so the figures can be drawn locally.
 #
 # Usage:
@@ -36,4 +36,8 @@ rsync -av --prune-empty-dirs \
 
 echo
 echo "Downloaded to $LOCAL. Draw the figures with:"
-echo "  Rscript 06d_plots.R \"$LOCAL\""
+if [[ -n ${2:-} ]]; then
+  echo "  Rscript -e 'rmarkdown::render(\"06d_figures.Rmd\", params = list(vis = \"$LOCAL\"))'"
+else
+  echo "  Rscript -e 'rmarkdown::render(\"06d_figures.Rmd\")'   (or open it in RStudio and click Knit)"
+fi

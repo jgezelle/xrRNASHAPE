@@ -1,0 +1,209 @@
+target	ref_length	window_start	window_end	window_length	mod_depth_mean_in_window	unt_depth_mean_in_window	unt_depth_max_in_window	mod_unt_ratio	unt_clears_5000	median_reactivity_in_window	mean_reactivity_in_window	n_reactive_positions
+virome_pooled_Xrn1passing_NC_029783.1_9396-10143_intergenic	747	552	747	196	42190.0	7838.0	9761.0	5.38	True	0.16	0.42	47
+virome_pooled_Xrn1passing_NC_029783.1_9396-10143_intergenic_window2	747	481	541	61	6508.0	2539.0	2994.0	2.56	False			0
+virome_pooled_Xrn1passing_NC_029783.1_9396-10143_intergenic_window3	747	377	436	60	5998.0	1881.0	2297.0	3.19	False			0
+virome_pooled_Xrn1passing_NC_038434.1_10194-10465_3UTR	271	1	196	196	9699.0	8326.0	8761.0	1.17	True	0.101	0.309	36
+virome_pooled_Xrn1passing_NC_076518.1_2706-3147_inferred_3UTR	441	161	356	196	7977.0	2269.0	3267.0	3.52	False			0
+virome_pooled_Xrn1passing_NC_038768.1_3247-3742_inferred_3UTR	495	1	495	495	24505.0	2668.0	5181.0	9.19	True	0.796	1.029	2
+virome_pooled_Xrn1passing_NC_012936.1_28416-28688_intergenic	272			0								
+virome_pooled_Xrn1passing_NC_027819.1_10250-10938_inferred_3UTR	688			0								
+virome_pooled_Xrn1passing_NC_015935.1_6135-6543_inferred_3UTR	408	81	356	276	12429.0	5397.0	7994.0	2.3	True	0.1	0.421	42
+virome_pooled_Xrn1passing_NC_077103.1_11233-11849_intergenic	616	81	276	196	63756.0	2726.0	3726.0	23.38	False			0
+virome_pooled_Xrn1passing_NC_077103.1_11233-11849_intergenic_window2	616	401	516	116	5981.0	2683.0	3115.0	2.23	False			0
+virome_pooled_Xrn1passing_NC_031800.1_5120-5393_intergenic	273	1	273	273	45953.0	21763.0	33812.0	2.11	True	0.098	0.295	42
+virome_pooled_Xrn1passing_NC_034970.1_4983-5581_intergenic	598	241	596	356	17026.0	4630.0	8916.0	3.68	True	0.112	0.332	17
+virome_pooled_Xrn1passing_NC_038435.1_10459-10767_3UTR	308	81	196	116	7080.0	4535.0	4590.0	1.56	False			0
+virome_pooled_Xrn1passing_NC_040784.1_6761-7863_inferred_3UTR	1102	1	1073	1073	27991.0	27168.0	100760.0	1.03	True	0.383	0.557	423
+virome_pooled_Xrn1passing_NC_034151.1_10381-10937_3UTR	556			0								
+virome_pooled_Xrn1passing_NC_036803.1_5775-6125_inferred_3UTR	350	161	350	190	8877.0	4506.0	6358.0	1.97	True	0.133	0.548	33
+virome_pooled_Xrn1passing_NC_038321.1_6008-6529_intergenic	521			0								
+virome_pooled_Xrn1passing_NC_035113.1_5732-5921_inferred_3UTR	189	1	189	189	20243.0	6442.0	6847.0	3.14	True	0.165	0.396	54
+virome_pooled_Xrn1passing_NC_012932.1_10072-11064_inferred_3UTR	992	401	854	454	23085.0	3906.0	8935.0	5.91	True	0.077	0.349	15
+virome_pooled_Xrn1passing_NC_012932.1_10072-11064_inferred_3UTR_window2	992	161	276	116	7211.0	5765.0	6623.0	1.25	True	0.223	0.558	42
+virome_pooled_Xrn1passing_NC_024299.2_10119-10878_inferred_3UTR	759	561	756	196	15170.0	16146.0	18652.0	0.94	True	0.17	0.532	68
+virome_pooled_Xrn1passing_NC_028368.1_22181-22879_inferred_3UTR	698			0								
+virome_pooled_Xrn1passing_NC_005039.1_10378-10857_inferred_3UTR	479	241	436	196	16596.0	5635.0	6861.0	2.95	True	0.159	0.421	30
+virome_pooled_Xrn1passing_NC_018448.1_8223-8857_3UTR	634	1	276	276	15263.0	11026.0	16452.0	1.38	True	0.109	0.47	56
+virome_pooled_Xrn1passing_NC_077001.1_12448-13220_inferred_3UTR	772	401	596	196	8284.0	3803.0	5485.0	2.18	True	0.218	0.42	17
+virome_pooled_Xrn1passing_NC_038765.1_7006-7727_inferred_3UTR	721	1	676	676	28209.0	8018.0	13705.0	3.52	True	0.134	0.394	106
+virome_pooled_Xrn1passing_NC_007017.2_3637-3883_3UTR	246			0								
+virome_pooled_Xrn1passing_NC_035432.1_12103-12614_inferred_3UTR	511			0								
+virome_pooled_Xrn1passing_NC_040680.1_5809-6001_inferred_3UTR	192	1	192	192	10316.0	8608.0	8723.0	1.2	True	0.075	0.339	43
+virome_pooled_Xrn1passing_NC_028098.1_2385-2574_3UTR	189	1	189	189	23956.0	20891.0	21185.0	1.15	True	0.116	0.461	64
+virome_pooled_Xrn1passing_NC_077103.1_12006-12570_3UTR	564	81	276	196	6993.0	1045.0	1434.0	6.69	False			0
+virome_pooled_Xrn1passing_NC_013076.1_4279-5093_3UTR	814	3	276	274	8103.0	2642.0	4186.0	3.07	False			0
+virome_pooled_Xrn1passing_NC_007919.3_11889-12333_inferred_3UTR	444	81	196	116	5853.0	1641.0	2223.0	3.57	False			0
+virome_pooled_Xrn1passing_NC_007919.3_11889-12333_inferred_3UTR_window2	444	1	59	59	5452.0	1806.0	2020.0	3.02	False			0
+virome_pooled_Xrn1passing_NC_038432.1_8634-8880_3UTR	246			0								
+virome_pooled_Xrn1passing_NC_055513.1_3294-3499_intergenic	205			0								
+virome_pooled_Xrn1passing_NC_037052.1_3774-4022_intergenic	248			0								
+virome_pooled_Xrn1passing_NC_074968.1_3759-4046_intergenic	287			0								
+virome_pooled_Xrn1passing_NC_076379.1_2658-2844_inferred_3UTR	186	1	186	186	31962.0	4787.0	5005.0	6.68	True			0
+virome_pooled_Xrn1passing_NC_029691.1_3536-3877_intergenic	341			0								
+virome_pooled_Xrn1passing_NC_035889.1_10329-10808_inferred_3UTR	479	1	360	360	14688.0	8553.0	14988.0	1.72	True	0.109	0.352	54
+virome_pooled_Xrn1passing_NC_028145.1_2844-3579_inferred_3UTR	735	241	600	360	161771.0	26324.0	48416.0	6.15	True	0.115	0.467	103
+virome_pooled_Xrn1passing_NC_028145.1_2844-3579_inferred_3UTR_window2	735	1	196	196	10221.0	3678.0	4598.0	2.78	False			0
+virome_pooled_Xrn1passing_NC_040643.1_8583-9002_inferred_3UTR	419	81	276	196	9467.0	6101.0	6911.0	1.55	True	0.167	0.48	45
+virome_pooled_Xrn1passing_NC_027926.1_6603-7236_3UTR	633	1	516	516	25048.0	10206.0	22684.0	2.45	True	0.175	0.435	114
+virome_pooled_Xrn1passing_NC_076662.1_13267-14211_inferred_3UTR	944			0								
+virome_pooled_Xrn1passing_NC_016997.1_10448-10791_3UTR	343	3	274	272	8621.0	4142.0	6494.0	2.08	True	0.095	0.477	22
+virome_pooled_Xrn1passing_NC_011536.1_4331-4547_inferred_3UTR	216			0								
+virome_pooled_Xrn1passing_NC_035466.1_5243-5898_inferred_3UTR	655	1	655	655	85259.0	36473.0	95598.0	2.34	True	0.159	0.456	194
+virome_pooled_Xrn1passing_NC_031747.1_3670-3965_intergenic	295			0								
+virome_pooled_Xrn1passing_NC_032433.1_5740-5991_inferred_3UTR	251	1	251	251	91584.0	36249.0	53361.0	2.53	True	0.168	0.453	75
+virome_pooled_Xrn1passing_NC_038430.1_9355-9609_3UTR	254	81	254	174	10760.0	8702.0	9115.0	1.24	True	0.178	0.418	56
+virome_pooled_Xrn1passing_NC_030225.1_3294-3499_intergenic	205			0								
+virome_pooled_Xrn1passing_NC_076622.1_13667-14958_3UTR	1291	161	356	196	7430.0	4296.0	5605.0	1.73	True	0.317	0.635	24
+virome_pooled_Xrn1passing_NC_076622.1_13667-14958_3UTR_window2	1291	1121	1291	171	175168.0	154790.0	157093.0	1.13	True	0.135	0.476	56
+virome_pooled_Xrn1passing_NC_078583.1_6513-7871_3UTR	1358	721	836	116	8102.0	2180.0	2358.0	3.72	False			0
+virome_pooled_Xrn1passing_NC_028476.1_2160-2903_inferred_3UTR	743	81	676	596	60341.0	20470.0	53822.0	2.95	True	0.178	0.441	135
+virome_pooled_Xrn1passing_NC_028134.1_2551-2937_inferred_3UTR	386	81	276	196	7700.0	4547.0	6271.0	1.69	True	0.342	0.507	17
+virome_pooled_Xrn1passing_NC_055564.1_2620-2849_intergenic	229			0								
+virome_pooled_Xrn1passing_NC_076718.1_3117-4955_inferred_3UTR	1838	321	1156	836	15997.0	4448.0	13287.0	3.6	True	0.186	0.512	62
+virome_pooled_Xrn1passing_NC_076718.1_3117-4955_inferred_3UTR_window2	1838	1361	1796	436	17213.0	7400.0	15027.0	2.33	True	0.193	0.579	75
+virome_pooled_Xrn1passing_NC_016442.1_6306-6506_3UTR	200	1	196	196	5488.0	3878.0	3990.0	1.42	False			0
+virome_pooled_Xrn1passing_NC_035110.1_4742-5156_intergenic	414	1	356	356	41755.0	15906.0	28111.0	2.63	True	0.128	0.462	79
+virome_pooled_Xrn1passing_NC_034204.1_10354-10897_3UTR	543			0								
+virome_pooled_Xrn1passing_NC_001672.1_10327-11141_inferred_3UTR	814	641	814	174	14818.0	8194.0	8690.0	1.81	True	0.134	0.416	51
+virome_pooled_Xrn1passing_NC_038433.1_10187-10479_3UTR	292			0								
+virome_pooled_Xrn1passing_NC_028370.1_21489-21779_inferred_3UTR	290	52	276	225	9133.0	6152.0	8869.0	1.48	True	0.219	0.562	54
+virome_pooled_Xrn1passing_NC_027710.2_3528-4230_inferred_3UTR	702	1	676	676	27748.0	15370.0	32250.0	1.81	True	0.166	0.469	194
+virome_pooled_Xrn1passing_NC_028811.1_27280-27935_inferred_3UTR	655	81	516	436	13875.0	2227.0	4089.0	6.23	False			0
+virome_pooled_Xrn1passing_NC_029993.1_3770-4080_intergenic	310			0								
+virome_pooled_Xrn1passing_NC_034568.1_5145-5451_intergenic	306			0								
+virome_pooled_Xrn1passing_NC_012534.1_10325-10941_inferred_3UTR	616	161	436	276	11398.0	5567.0	7890.0	2.05	True	0.156	0.573	41
+virome_pooled_Xrn1passing_NC_029990.1_3259-3551_intergenic	292	1	196	196	7425.0	9576.0	12900.0	0.78	True	0.183	0.465	64
+virome_pooled_Xrn1passing_NC_003853.1_2511-2812_intergenic	301	107	196	90	6799.0	4975.0	5728.0	1.37	True	0.057	0.451	11
+virome_pooled_Xrn1passing_NC_024808.1_2498-2779_intergenic	281			0								
+virome_pooled_Xrn1passing_NC_033793.1_9439-10101_3UTR	662	477	662	186	77782.0	10539.0	11744.0	7.38	True	0.089	0.374	36
+virome_pooled_Xrn1passing_NC_032730.1_24767-25506_intergenic	739	81	739	659	33486.0	9769.0	30890.0	3.43	True	0.184	0.441	96
+virome_pooled_Xrn1passing_NC_025889.1_6200-6600_intergenic	400			0								
+virome_pooled_Xrn1passing_NC_043197.1_537-796_inferred_3UTR	259	81	196	116	5800.0	4311.0	4342.0	1.35	False			0
+virome_pooled_Xrn1passing_NC_027703.1_5758-5961_3UTR	203			0								
+virome_pooled_Xrn1passing_NC_077000.1_12303-12768_inferred_3UTR	465	161	356	196	6994.0	3207.0	4716.0	2.18	False			0
+virome_pooled_Xrn1passing_NC_009041.1_6141-6395_inferred_3UTR	254	1	254	254	22851.0	8999.0	13611.0	2.54	True	0.112	0.364	35
+virome_pooled_Xrn1passing_NC_021154.1_10804-11279_3UTR	475	1	436	436	30445.0	19421.0	44107.0	1.57	True	0.067	0.419	68
+virome_pooled_Xrn1passing_NC_034377.1_7806-8372_inferred_3UTR	566			0								
+virome_pooled_Xrn1passing_NC_038421.1_16614-16883_3UTR	269			0								
+virome_pooled_Xrn1passing_NC_040815.1_8469-8684_3UTR	215			0								
+virome_pooled_Xrn1passing_NC_032088.1_10268-10864_inferred_3UTR	596	161	356	196	6700.0	4623.0	5723.0	1.45	True	0.341	0.521	27
+virome_pooled_Xrn1passing_NC_025889.1_9110-9562_inferred_3UTR	452	161	436	276	24803.0	4921.0	7975.0	5.04	True	0.105	0.341	32
+virome_pooled_Xrn1passing_NC_076719.1_2468-3580_inferred_3UTR	1112	401	1076	676	20460.0	4686.0	7841.0	4.37	True	0.236	0.506	82
+virome_pooled_Xrn1passing_NC_024769.1_8926-9591_3UTR	665	481	665	185	36835.0	6161.0	6272.0	5.98	True	0.09	0.341	36
+virome_pooled_Xrn1passing_NC_076736.1_2084-2895_inferred_3UTR	811	241	601	361	24152.0	10008.0	16731.0	2.41	True	0.177	0.475	93
+virome_pooled_Xrn1passing_NC_075416.1_5792-6244_inferred_3UTR	452			0								
+virome_pooled_Xrn1passing_NC_076785.1_1956-2568_inferred_3UTR	612	1	593	593	22807.0	9953.0	22816.0	2.29	True	0.178	0.425	109
+virome_pooled_Xrn1passing_NC_028382.1_2791-3053_inferred_3UTR	262			0								
+virome_pooled_Xrn1passing_NC_008604.2_10133-10837_inferred_3UTR	704	1	596	596	18356.0	8540.0	18454.0	2.15	True	0.148	0.551	132
+virome_pooled_Xrn1passing_NC_015492.1_6325-7452_inferred_3UTR	1127	107	356	250	8534.0	3766.0	5557.0	2.27	True	0.163	0.501	10
+virome_pooled_Xrn1passing_NC_015492.1_6325-7452_inferred_3UTR_window2	1127	478	676	199	15542.0	4768.0	5636.0	3.26	True	0.194	0.426	14
+virome_pooled_Xrn1passing_NC_035112.1_5717-5898_inferred_3UTR	181			0								
+virome_pooled_Xrn1passing_NC_076756.1_1992-2420_inferred_3UTR	428	1	428	428	26292.0	6387.0	15194.0	4.12	True	0.112	0.561	55
+virome_pooled_Xrn1passing_NC_038964.1_10981-11276_inferred_3UTR	295			0								
+virome_pooled_Xrn1passing_NC_075418.1_4320-4991_3UTR	671	321	436	116	6799.0	5495.0	6092.0	1.24	True	0.149	0.464	30
+virome_pooled_Xrn1passing_NC_039004.1_8980-9702_inferred_3UTR	722			0								
+virome_pooled_Xrn1passing_NC_011515.1_2585-2855_intergenic	270			0								
+virome_pooled_Xrn1passing_NC_030742.1_3727-3935_inferred_3UTR	208			0								
+virome_pooled_Xrn1passing_NC_012533.1_10283-10723_inferred_3UTR	440	147	196	50	6180.0	4535.0	5009.0	1.36	True			0
+virome_pooled_Xrn1passing_NC_020902.1_10533-11197_3UTR	664	1	436	436	9330.0	3466.0	6948.0	2.69	True	0.167	0.41	31
+virome_pooled_Xrn1passing_NC_020902.1_10533-11197_3UTR_window2	664	481	596	116	6743.0	1977.0	3050.0	3.41	False			0
+virome_pooled_Xrn1passing_NC_027710.2_2557-2838_intergenic	281	81	196	116	8786.0	2086.0	2157.0	4.21	False			0
+virome_pooled_Xrn1passing_NC_027710.2_2557-2838_intergenic_window2	281	220	272	53	5275.0	1078.0	1120.0	4.9	False			0
+virome_pooled_Xrn1passing_NC_077016.1_6547-7455_intergenic	908	161	562	402	18261.0	7688.0	13477.0	2.38	True	0.234	0.498	96
+virome_pooled_Xrn1passing_NC_033715.1_10408-10755_3UTR	347			0								
+virome_pooled_Xrn1passing_NC_078582.1_5640-7083_3UTR	1443	1	356	356	18683.0	2322.0	3515.0	8.05	False			0
+virome_pooled_Xrn1passing_NC_078582.1_5640-7083_3UTR_window2	1443	721	1076	356	10872.0	4109.0	6621.0	2.65	True	0.21	0.491	22
+virome_pooled_Xrn1passing_NC_075424.1_5865-6227_inferred_3UTR	362			0								
+virome_pooled_Xrn1passing_NC_074992.1_5249-5904_inferred_3UTR	655	1	655	655	109962.0	44917.0	126246.0	2.45	True	0.149	0.459	143
+virome_pooled_Xrn1passing_NC_039002.1_7642-8259_inferred_3UTR	617	1	516	516	16538.0	8772.0	18216.0	1.89	True	0.209	0.479	132
+virome_pooled_Xrn1passing_NC_028970.1_7002-7270_3UTR	268			0								
+virome_pooled_Xrn1passing_NC_021481.1_5112-5736_3UTR	624	161	516	356	11148.0	8695.0	15237.0	1.28	True	0.172	0.489	112
+virome_pooled_Xrn1passing_NC_017086.1_10407-10733_3UTR	326			0								
+virome_pooled_Xrn1passing_NC_076390.1_2082-2876_inferred_3UTR	794	243	616	374	21879.0	10584.0	18375.0	2.07	True	0.178	0.482	96
+virome_pooled_Xrn1passing_NC_076762.1_1872-2315_inferred_3UTR	443	1	356	356	15067.0	3146.0	5331.0	4.79	True	0.306	0.393	14
+virome_pooled_Xrn1passing_NC_076746.1_2187-2575_inferred_3UTR	388			0								
+virome_pooled_Xrn1passing_NC_075108.1_3267-3559_intergenic	292	1	117	117	8229.0	14529.0	14626.0	0.57	True	0.146	0.436	35
+virome_pooled_Xrn1passing_NC_018571.2_5636-5843_3UTR	207			0								
+virome_pooled_Xrn1passing_NC_024768.1_8898-9564_3UTR	666	481	666	186	32109.0	3034.0	3091.0	10.58	False			0
+virome_pooled_Xrn1passing_NC_024077.1_18018-19199_inferred_3UTR	1181	401	916	516	314857.0	51521.0	98315.0	6.11	True	0.09	0.312	110
+virome_pooled_Xrn1passing_NC_024077.1_18018-19199_inferred_3UTR_window2	1181	161	356	196	7526.0	5366.0	8473.0	1.4	True	0.162	0.479	23
+virome_pooled_Xrn1passing_NC_024077.1_18018-19199_inferred_3UTR_window3	1181	961	1060	100	15532.0	7265.0	8078.0	2.14	True	0.354	0.566	44
+virome_pooled_Xrn1passing_NC_030290.1_10232-10864_inferred_3UTR	632			0								
+virome_pooled_Xrn1passing_NC_043492.1_563-872_inferred_3UTR	309			0								
+virome_pooled_Xrn1passing_NC_023858.1_9093-9739_3UTR	646	81	161	81	5625.0	1364.0	1911.0	4.13	False			0
+virome_pooled_Xrn1passing_NC_028137.1_22292-22780_3UTR	488	1	196	196	16514.0	8011.0	9767.0	2.06	True	0.083	0.371	50
+virome_pooled_Xrn1passing_NC_079060.1_6302-7838_3UTR	1536	1	545	545	20538.0	6151.0	12564.0	3.34	True	0.117	0.336	102
+virome_pooled_Xrn1passing_NC_079060.1_6302-7838_3UTR_window2	1536	721	1076	356	8087.0	2941.0	4837.0	2.75	False			0
+virome_pooled_Xrn1passing_NC_079060.1_6302-7838_3UTR_window3	1536	1200	1396	197	12475.0	4272.0	5018.0	2.92	True			0
+virome_pooled_Xrn1passing_NC_079060.1_6302-7838_3UTR_window4	1536	561	676	116	6830.0	2929.0	4206.0	2.33	False			0
+virome_pooled_Xrn1passing_NC_038957.1_8694-9101_inferred_3UTR	407			0								
+virome_pooled_Xrn1passing_NC_076806.1_1914-2240_inferred_3UTR	326			0								
+virome_pooled_Xrn1passing_NC_027999.1_10395-10761_inferred_3UTR	366			0								
+virome_pooled_Xrn1passing_NC_034243.1_2748-3057_intergenic	309	1	196	196	11934.0	9470.0	9726.0	1.26	True	0.13	0.375	46
+virome_pooled_Xrn1passing_NC_039235.1_8892-9560_3UTR	668			0								
+virome_pooled_Xrn1passing_NC_035219.1_4524-5290_3UTR	766	1	756	756	36313.0	8545.0	25762.0	4.25	True	0.19	0.4	114
+virome_pooled_Xrn1passing_NC_076371.1_1954-2516_inferred_3UTR	562	1	516	516	21208.0	8976.0	18526.0	2.36	True	0.191	0.527	131
+virome_pooled_Xrn1passing_NC_035467.1_5252-5911_inferred_3UTR	659	1	516	516	91365.0	62455.0	156708.0	1.46	True	0.182	0.475	162
+virome_pooled_Xrn1passing_NC_079041.1_5957-6775_inferred_3UTR	818	481	816	336	7357.0	2293.0	4886.0	3.21	False			0
+virome_pooled_Xrn1passing_NC_079041.1_5957-6775_inferred_3UTR_window2	818	84	356	273	7777.0	2349.0	5413.0	3.31	True	0.615	0.684	12
+virome_pooled_Xrn1passing_NC_010806.1_5288-5703_intergenic	415	241	415	175	29642.0	6498.0	7297.0	4.56	True	0.143	0.467	56
+virome_pooled_Xrn1passing_NC_029906.1_3265-3557_intergenic	292	1	119	119	7963.0	9998.0	10482.0	0.8	True	0.164	0.485	39
+virome_pooled_Xrn1passing_NC_076854.1_11074-11833_3UTR	759	81	601	521	23908.0	2712.0	4887.0	8.82	False			0
+virome_pooled_Xrn1passing_NC_038787.1_8013-8220_3UTR	207			0								
+virome_pooled_Xrn1passing_NC_078824.1_6325-7748_inferred_3UTR	1423	321	1316	996	12244.0	4947.0	10871.0	2.47	True	0.17	0.435	117
+virome_pooled_Xrn1passing_NC_034567.1_6942-7299_inferred_3UTR	357			0								
+virome_pooled_Xrn1passing_NC_076018.1_4811-5224_3UTR	413	81	413	333	34175.0	18526.0	32840.0	1.84	True	0.164	0.465	101
+virome_pooled_Xrn1passing_NC_012671.1_10192-10865_3UTR	673	1	673	673	18360.0	9760.0	17498.0	1.88	True	0.143	0.399	139
+virome_pooled_Xrn1passing_NC_001564.2_10129-10682_3UTR	553	81	196	116	7247.0	6433.0	7309.0	1.13	True	0.156	0.463	27
+virome_pooled_Xrn1passing_NC_001564.2_10129-10682_3UTR_window2	553	321	435	115	6530.0	1640.0	2301.0	3.98	False			0
+virome_pooled_Xrn1passing_NC_076380.1_2174-2857_inferred_3UTR	683	161	356	196	9343.0	1627.0	2766.0	5.74	False			0
+virome_pooled_Xrn1passing_NC_076380.1_2174-2857_inferred_3UTR_window2	683	481	676	196	9991.0	3958.0	5578.0	2.52	True	0.415	0.483	18
+virome_pooled_Xrn1passing_NC_055564.1_3562-4214_3UTR	652	6	652	647	10469.0	4762.0	11640.0	2.2	True	0.228	0.514	87
+virome_pooled_Xrn1passing_NC_077015.1_11333-11921_inferred_3UTR	588			0								
+virome_pooled_Xrn1passing_NC_076018.1_4360-4666_intergenic	306	82	273	192	5342.0	3754.0	4138.0	1.42	False			0
+virome_pooled_Xrn1passing_NC_002330.1_3109-3683_inferred_3UTR	574	401	572	172	8304.0	10451.0	11786.0	0.79	True	0.127	0.331	32
+virome_pooled_Xrn1passing_NC_018174.1_7770-8041_inferred_3UTR	271			0								
+virome_pooled_Xrn1passing_NC_030291.1_9367-9630_3UTR	263	1	263	263	28115.0	6998.0	10199.0	4.02	True	0.051	0.357	37
+virome_pooled_Xrn1passing_NC_025677.1_12480-12983_3UTR	503	241	503	263	14773.0	6087.0	9309.0	2.43	True	0.148	0.41	53
+virome_pooled_Xrn1passing_NC_077027.1_7146-7553_3UTR	407	1	274	274	13581.0	7393.0	11023.0	1.84	True	0.186	0.535	59
+virome_pooled_Xrn1passing_NC_012136.1_1850-2214_inferred_3UTR	364	1	356	356	27197.0	14525.0	27386.0	1.87	True	0.119	0.428	88
+virome_pooled_Xrn1passing_NC_003617.1_7849-8118_inferred_3UTR	269			0								
+virome_pooled_Xrn1passing_NC_034243.1_3726-4196_inferred_3UTR	470	81	356	276	24223.0	10977.0	23036.0	2.21	True	0.141	0.44	53
+virome_pooled_Xrn1passing_NC_009017.1_3716-4172_inferred_3UTR	456	1	276	276	10497.0	5337.0	8481.0	1.97	True	0.193	0.566	40
+virome_pooled_Xrn1passing_NC_015843.2_10322-10990_inferred_3UTR	668	161	436	276	13795.0	6015.0	8218.0	2.29	True	0.134	0.502	50
+virome_pooled_Xrn1passing_NC_027211.1_4320-4991_3UTR	671	321	436	116	6558.0	5130.0	5796.0	1.28	True	0.15	0.479	12
+virome_pooled_Xrn1passing_NC_025837.1_5641-5820_3UTR	179	1	179	179	43230.0	16270.0	18463.0	2.66	True	0.078	0.415	40
+virome_pooled_Xrn1passing_NC_003674.1_2427-2735_inferred_3UTR	308	81	196	116	5672.0	1536.0	1561.0	3.69	False			0
+virome_pooled_Xrn1passing_NC_024377.1_9217-9525_3UTR	308	81	196	116	7012.0	2336.0	2442.0	3.0	False			0
+virome_pooled_Xrn1passing_NC_076788.1_1989-2493_inferred_3UTR	504	1	504	504	47324.0	16211.0	31374.0	2.92	True	0.156	0.476	122
+virome_pooled_Xrn1passing_NC_034223.1_2479-2705_inferred_3UTR	226			0								
+virome_pooled_Xrn1passing_NC_024808.1_3550-4236_inferred_3UTR	686	81	596	516	21018.0	11403.0	23966.0	1.84	True	0.198	0.442	150
+virome_pooled_Xrn1passing_NC_034017.1_10335-10884_3UTR	549	161	356	196	8969.0	2925.0	3357.0	3.07	False			0
+virome_pooled_Xrn1passing_NC_034970.1_5631-5819_inferred_3UTR	188	1	188	188	33015.0	9932.0	10184.0	3.32	True	0.088	0.418	44
+virome_pooled_Xrn1passing_NC_000874.1_3404-3697_intergenic	293	215	274	60	5510.0	5150.0	5207.0	1.07	True	0.348	0.642	20
+virome_pooled_Xrn1passing_NC_077089.1_2109-2812_inferred_3UTR	703	1	596	596	55542.0	12863.0	23379.0	4.32	True	0.164	0.398	153
+virome_pooled_Xrn1passing_NC_003516.1_1054-1774_inferred_3UTR	720	80	516	437	26166.0	2659.0	4250.0	9.84	False			0
+virome_pooled_Xrn1passing_NC_035111.1_3663-5387_intergenic	1724	161	1716	1556	35331.0	21054.0	76310.0	1.68	True	0.22	0.483	477
+virome_pooled_Xrn1passing_NC_055129.1_5730-6028_3UTR	298			0								
+virome_pooled_Xrn1passing_NC_034836.1_5848-6176_inferred_3UTR	328			0								
+virome_pooled_Xrn1passing_NC_005266.1_7190-7935_inferred_3UTR	745	1	745	745	23056.0	8592.0	20448.0	2.68	True	0.175	0.425	172
+virome_pooled_Xrn1passing_NC_034207.1_3453-3753_intergenic	300			0								
+virome_pooled_Xrn1passing_NC_008719.1_10284-10793_inferred_3UTR	509			0								
+virome_pooled_Xrn1passing_NC_024114.1_2493-2824_inferred_3UTR	331			0								
+virome_pooled_Xrn1passing_NC_003397.1_9739-9992_3UTR	253	1	253	253	66128.0	22644.0	34177.0	2.92	True	0.16	0.394	46
+virome_pooled_Xrn1passing_NC_021069.1_10141-10865_inferred_3UTR	724	81	676	596	47523.0	14877.0	27772.0	3.19	True	0.119	0.43	163
+virome_pooled_Xrn1passing_NC_076765.1_1870-2434_inferred_3UTR	564	1	515	515	64561.0	17943.0	38974.0	3.6	True	0.142	0.38	113
+virome_pooled_Xrn1passing_NC_076635.1_11126-11891_inferred_3UTR	765	1	596	596	10325.0	3257.0	8134.0	3.17	True	0.193	0.512	24
+virome_pooled_Xrn1passing_NC_076955.1_4785-5949_inferred_3UTR	1164	81	836	756	44702.0	10784.0	22123.0	4.15	True	0.172	0.439	161
+virome_pooled_Xrn1passing_NC_076955.1_4785-5949_inferred_3UTR_window2	1164	950	1076	127	8168.0	1897.0	2827.0	4.31	False			0
+virome_pooled_Xrn1passing_NC_021564.1_4129-4350_intergenic	221			0								
+virome_pooled_Xrn1passing_NC_024120.1_9041-9700_3UTR	659	241	659	419	34579.0	5186.0	9105.0	6.67	True	0.125	0.412	49
+virome_pooled_Xrn1passing_NC_048213.1_27103-27464_inferred_3UTR	361			0								
+virome_pooled_Xrn1passing_NC_076832.1_1526-2100_inferred_3UTR	574	1	447	447	12653.0	5620.0	17847.0	2.25	True	0.233	0.422	43
+virome_pooled_Xrn1passing_NC_021178.1_8236-8785_3UTR	549	1	436	436	11386.0	5208.0	9511.0	2.19	True	0.26	0.494	52
+virome_pooled_Xrn1passing_NC_015415.1_4731-6360_inferred_3UTR	1629	1	927	927	19114.0	6943.0	20435.0	2.75	True	0.178	0.414	111
+virome_pooled_Xrn1passing_NC_015415.1_4731-6360_inferred_3UTR_window2	1629	960	1566	607	16237.0	8916.0	19519.0	1.82	True	0.195	0.466	133
+virome_pooled_Xrn1passing_NC_074993.1_5251-5910_inferred_3UTR	659	1	659	659	65163.0	44024.0	142104.0	1.48	True	0.171	0.466	140
+virome_pooled_Xrn1passing_NC_035118.1_10094-10646_inferred_3UTR	552	321	436	116	5848.0	3712.0	3842.0	1.58	False			0
+virome_pooled_Xrn1passing_NC_023439.1_10356-10688_inferred_3UTR	332	161	332	172	7707.0	9348.0	10202.0	0.82	True	0.087	0.472	48
+virome_pooled_Xrn1passing_NC_034246.1_5563-5845_3UTR	282	82	196	115	5616.0	3724.0	3782.0	1.51	False			0
