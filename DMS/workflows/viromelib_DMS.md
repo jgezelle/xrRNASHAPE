@@ -1,6 +1,11 @@
 # DMS-MaP of the virome library
 
-Draft 1, Oct 7, 2026. Last updated Oct 12, 2026 (see "Changes" at the end).
+Draft 1, Oct 7, 2026. Last updated Oct 14, 2026 (see "Changes" at the end).
+
+**Current focus (Oct 14): step 08**, reactivity on the CM classes and the windows without a CM
+(new groups, alignment, subgrouping). Clustering (06), Shannon entropy (06c) and SuperFold (07) are
+**paused**: they gave little separation. Their scripts and results stay as documented; 07d (aligning
+windows to the CMs) is used by step 08.
 
 The work is split across two repos:
 
@@ -12,7 +17,8 @@ The work is split across two repos:
 - **DMS** (`xrRNASHAPE/DMS`) runs step 04 onward: trim, triage, ShapeMapper and analysis.
   - `workflows/viromelib_DMS.md`: this doc
   - `workflows/06d_figures.Rmd`: step 06d, figures and report (R Markdown, run on your laptop)
-  - `workflows/07_figures.Rmd`: step 07 figures (single RNAs, CM classes; R Markdown, laptop)
+  - `workflows/07_figures.Rmd`: step 07 figures (paused; superseded by 08)
+  - `workflows/08_cm_figures.Rmd`: step 08 figures (CM classes, example xrRNAs, no-CM groups; laptop)
   - `scripts/`:
     - `dms_virome_260930.sbatch`: step 05, 260930 only
     - `dms_virome_260930_dmsmode.sbatch`: step 05 with `--dms`
@@ -21,6 +27,7 @@ The work is split across two repos:
     - `dms_virome_pooled_md2000_dmsmode.sbatch`: the same plus `--dms` (optional; not used by step 07)
     - `05c_make_nonhit_targets.py`, `dms_virome_nonhit_md2000.sbatch`: step 05c, profiles for non-hit library features (background)
     - `07a_make_maps.py`, `07b_superfold.sbatch`, `07c_superfold_windows.py`, `07d_cm_map.py`: step 07, SuperFold
+    - `08a_group_extract.py`: step 08a, export a group of no-CM windows (sequences + reactivities) for alignment
     - `06_cluster_profiles.py`: step 06, clustering (whole RNA)
     - `06b_stall_windows.py`: step 06b, the xrRNA window at each stall site
     - `06c_shannon_entropy.py`: step 06c, Shannon entropy of the stall windows (RNAstructure)
@@ -1051,6 +1058,48 @@ without re-aligning. Depth per feature is checked first with `samtools idxstats`
 kept only reads on passing features), so this needs a ShapeMapper run on non-passing features from
 the same triage reads. Figures for step 07 will go into the R Markdown.
 
+## 08. Reactivity on the CM classes, and new groups among the no-CM windows
+
+Focus from Oct 14. Inputs: 07d (windows aligned to their CM), 07c `per_nt.tsv` (sequence and A/C
+reactivity per nucleotide), 06b `windows.tsv` and `taxon_similarity.tsv`.
+
+**Figures** (`workflows/08_cm_figures.Rmd`, on your laptop: open in RStudio, Knit). Downloads the
+tables, then writes the figures to
+`~/Desktop/viromelib/figures/viromelib_DMS/260903-260930/md2000/cm/figures/<YYYY-MM-DD>/`
+(one folder per day), with `FIGURE_GUIDE.md` there listing every figure in one line each.
+1. `class_<class>_consensus`, `class_<class>_heatmap`: reactivity on each CM's consensus
+   positions (median per position colored by CM pairing; one row per window). Table: paired vs
+   unpaired reactivity per class (Class1a 0.10 vs 0.59, Class1b 0.17 vs 0.43, cl3 0.15 vs 0.52,
+   cl4 0.05 vs 0.27; step 07d).
+2. `example_<RNA>_stall<nt>`: example xrRNAs (`rnas` param; default Tembusu `NC_015843.2`, Zika
+   `NC_035889.1`): sequence colored by reactivity with the CM structure.
+3. `nocm_<genus>`: no-CM genera whose windows share a reactivity pattern (06b test, p < 0.05:
+   Sinaivirus, Torradovirus, Pestivirus, Betabotoulivirus): sequence and reactivity per window,
+   lined up at the stall site (not aligned).
+
+**08a. Export a no-CM group for alignment** (login node, seconds):
+```bash
+cd /groups/as6282_gp/scratch_bkup/jgg2144/xrRNASHAPE/DMS
+conda activate viromelib
+python3 scripts/08a_group_extract.py \
+  --windows work/06_analysis/virome/260903-260930/md2000/stall_windows/windows.tsv \
+  --profiles work/04_shapemapper/virome/260903-260930/virome_Xrn1passing_260903-260930_md2000 \
+  --genus Sinaivirus --out work/08_groups/virome/260903-260930/md2000
+```
+Writes `seqs.fa` (stall -10 to +110 nt), `reactivity/<id>.shape` (A/C reactivity per sequence,
+RNAstructure SHAPE format), `windows.tsv`, and `identity.tsv` (pairwise identity; needs Biopython).
+
+Sinaivirus (7 no-CM windows; tested Oct 14 on the md2000 profiles): pairwise identity shows
+**subgroups**: `NC_035466.1`/`NC_074992.1` (95%), `NC_035467.1`/`NC_074993.1` (98%), these four plus
+`NC_035113.1` at 78-90%, while `NC_032433.1` and `NC_035111.1` are divergent (48-64% to the rest).
+The `nocm_Sinaivirus` figure shows the same split by eye.
+
+**Next (to set up):** structure-aware alignment of each group using the reactivities as
+restraints, covariation check, then a CM (`cmbuild`/`cmcalibrate`) and a library search
+(`cmsearch`) for more members. Tool choice depends on what is installed: RNAstructure TurboFold
+(in the `rnastruct` env, takes SHAPE-style restraints per sequence) or LocARNA for the alignment,
+R-scape for covariation, Infernal for the CM.
+
 ## References
 
 Tools and methods used in this pipeline, by step. Check versions against `conda list` in each env
@@ -1166,3 +1215,6 @@ Things learned on the 260903 run:
   genome; 2,574 features); the stricter "tested, no stall" set is noted in 05c for later.
 - **Oct 14: 05c re-chunked.** First test (job 944146, 4 chunks of ~640 features) failed in
   ShapeMapper with `Argument list too long`; now 16 chunks of ~160.
+- **Oct 14: refocus.** Clustering, entropy and SuperFold paused (little separation). New step 08:
+  reactivity on the CM classes and new groups among no-CM windows; figures in dated folders with a
+  `FIGURE_GUIDE.md`.
